@@ -67,6 +67,12 @@ body {
 .tono-attenzione { color: var(--attenzione); }
 .tono-critico { color: var(--critico); }
 .tono-spento { color: var(--tenue); }
+/* dati non forniti dal gioco (N/D) */
+.tono-nd { color: var(--tenue); opacity: 0.75; }
+.non-fornito .esagono { opacity: 0.35; }
+.anello-valore.nd { font-size: 18px; fill: var(--tenue); }
+.nd-riga { font-family: var(--titoli); font-size: 11px; letter-spacing: 0.14em; color: var(--tenue); opacity: 0.8; }
+.nd-sotto { text-align: center; margin-top: -2px; }
 .tono-tratto-ok { stroke: var(--ok); filter: drop-shadow(0 0 4px rgba(79, 216, 255, 0.8)); }
 .tono-tratto-attenzione { stroke: var(--attenzione); filter: drop-shadow(0 0 4px rgba(255, 181, 71, 0.8)); }
 .tono-tratto-critico { stroke: var(--critico); filter: drop-shadow(0 0 5px rgba(255, 77, 94, 0.9)); }

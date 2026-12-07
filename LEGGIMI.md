@@ -98,7 +98,23 @@ I dati arrivano **solo quando il personaggio è in gioco** (non nel menu).
 
 L'app prova da sola anche **tutte le porte su cui il gioco è in ascolto**, nel caso una build
 apra la telemetria su una porta diversa da quella richiesta. Nel registro (punto 6) trovi le
-porte provate e il motivo per cui non hanno risposto.
+porte provate e il motivo per cui non hanno risposto. Per le porte che restano mute l'app
+guarda anche "a basso livello" cosa c'è dietro (per esempio: *risponde in HTTP/2*, cioè il
+linguaggio della telemetria; *server web normale*; *connessione cifrata*; *resta muta*) e
+scrive quando il gioco chiude il collegamento **senza mandare dati**.
+
+### Dati non forniti dal gioco (N/D)
+
+Il gioco **non manda sempre tutti i dati**: dipende dalla versione (per esempio la LIVE 4.10
+non manda scudi e scafo). Per molti numeri un dato mancante arriverebbe come **0** e sembrerebbe
+"serbatoio vuoto" o "scafo 0%". Per evitarlo l'app osserva quali dati arrivano davvero: se dopo
+**15 secondi** con la nave (o il personaggio) un dato non è mai arrivato, al suo posto compare
+**N/D** e le righe di spie o targhette senza dati dicono **NON FORNITO DAL GIOCO**. Se il dato
+arriva più tardi, compare subito. Il registro elenca quali dati mancano
+(riga *"Telemetria: dati NON forniti dal gioco"*).
+
+Velocità, velocità verticale, altitudine radar e prua non vengono controllati, perché lo 0 lì è
+un valore normale (nave ferma o atterrata).
 
 ## 4. Le spie in alto nella schermata
 
@@ -147,6 +163,7 @@ fondo alla finestra Impostazioni). Mandalo insieme a uno screenshot.
 | `npm run pacchetto` | crea l'installatore Windows in `release/` (meglio su Windows) |
 | `npm run ponte` | solo il motore, da terminale, con la pagina su `http://localhost:8787` (impostazioni in `ponte/config.json`, vedi `ponte/config.esempio.json`) |
 | `npm run demo` | come sopra, con dati simulati |
+| `npm run demo:parziale` | dati simulati di un gioco che non manda tutto: dopo 15 secondi compaiono gli N/D |
 | `npm run dev` | pagina in modalità sviluppo (con il ponte avviato a parte) |
 | `npm test` | test automatici |
 

@@ -45,11 +45,12 @@ function Luce({ nome, acceso }) {
   );
 }
 
-function Dato({ etichetta, valore, tono }) {
+// nd: testo "N/D" se il gioco non fornisce questo dato (vedi ponte/copertura.mjs)
+function Dato({ etichetta, valore, tono, nd = null }) {
   return (
     <div className="dato">
       <span>{etichetta}</span>
-      <b className={tono ? `tono-${tono}` : ""}>{valore ?? trattino}</b>
+      <b className={nd ? "tono-nd" : tono ? `tono-${tono}` : ""}>{nd ?? valore ?? trattino}</b>
     </div>
   );
 }
@@ -129,8 +130,21 @@ function Eventi({ eventi }) {
 const altPasso = (a) => (a == null ? 100 : Math.abs(a) > 20000 ? 1000 : Math.abs(a) > 2000 ? 250 : 50);
 const distanzaBreve = (m) => (Math.abs(m) >= 10000 ? `${numero(m / 1000, 1)}k` : numero(m));
 
-function Centro({ nave }) {
+// Restituisce una funzione: nd("scafo") vale "N/D" se il gioco non fornisce quel dato, altrimenti null.
+function useNd(nonForniti) {
   const T = useT();
+  return (chiave) => (nonForniti?.includes(chiave) ? T.nd : null);
+}
+
+// Scritta per una riga di targhette o spie che il gioco non fornisce.
+function TitoloNd({ nd }) {
+  const T = useT();
+  return nd ? <span className="nd-riga">{T.nonFornito}</span> : null;
+}
+
+function Centro({ nave, nonForniti }) {
+  const T = useT();
+  const nd = useNd(nonForniti);
   const tr = useTr();
   const v = nave?.volo;
   const massimo = nave?.modalita === "NAVIGATION" ? 1500 : 450;
@@ -142,47 +156,50 @@ function Centro({ nave }) {
           <div className="nave-sotto">{nave ? nave.produttore ?? "" : T.siediti}</div>
         </div>
         <div className="nave-stati">
-          <Targhetta nome={tr(nave?.modalita)} acceso={!!nave} />
+          <Targhetta nome={nd("modalita") ?? tr(nave?.modalita)} acceso={!!nave && !nd("modalita")} />
           <Targhetta nome={T.spool} acceso={!!nave?.spool} />
           <Targhetta nome={nave ? (nave.atterrata ? T.atterrata : T.inVolo) : "—"} acceso={!!nave} />
-          <Targhetta nome={`${T.carrello} ${tr(nave?.carrello)}`} acceso={!!nave} />
+          <Targhetta nome={`${T.carrello} ${nd("carrello") ?? tr(nave?.carrello)}`} acceso={!!nave && !nd("carrello")} />
           <Targhetta nome={T.luci} acceso={!!nave?.luci} />
         </div>
       </div>
 
       <div className="centro-corpo">
-        <NastroVerticale valore={v?.altitudine ?? null} passo={altPasso(v?.altitudine)} etichetta={T.altitudine} formato={distanzaBreve} />
-        <NaveScudi nave={nave} massimoVelocita={massimo} />
+        <NastroVerticale valore={nd("altitudine") ? null : v?.altitudine ?? null} passo={altPasso(v?.altitudine)} etichetta={T.altitudine} formato={distanzaBreve} />
+        <NaveScudi nave={nave} massimoVelocita={massimo} ndScudi={nd("scudi")} />
         <div className="centro-destra">
           <div className="mini-quadrante">
-            <Quadrante valore={v?.g ?? null} min={-5} max={15} tacche={10} r={70} spessore={8} dimensione={180} lancetta={false}
+            <Quadrante valore={nd("g") ? null : v?.g ?? null} min={-5} max={15} tacche={10} r={70} spessore={8} dimensione={180} lancetta={false}
               tono={v?.g != null && Math.abs(v.g) > 7 ? "critico" : v?.g != null && Math.abs(v.g) > 4 ? "attenzione" : "ok"}>
-              <text x="90" y="104" className="quadrante-numero piccolo">{v?.g == null ? "--" : numero(v.g, 1)}</text>
+              <text x="90" y="104" className="quadrante-numero piccolo">{nd("g") ?? (v?.g == null ? "--" : numero(v.g, 1))}</text>
               <text x="90" y="124" className="quadrante-unita">G</text>
             </Quadrante>
           </div>
           <Dato etichetta={T.velVerticale} valore={v?.velocitaVerticale == null ? null : `${v.velocitaVerticale >= 0 ? "+" : ""}${numero(v.velocitaVerticale)} m/s`} />
           <Dato etichetta={T.altRadar} valore={distanza(v?.altitudineRadar ?? null)} />
           <Dato etichetta={T.prua} valore={v?.prua == null ? null : `${String(Math.round(v.prua) % 360).padStart(3, "0")}°`} />
-          <Dato etichetta={T.scafo} valore={percento(nave?.scafo != null && nave.scafo <= 1 ? nave.scafo : null)} />
+          <Dato etichetta={T.scafo} valore={percento(nave?.scafo != null && nave.scafo <= 1 ? nave.scafo : null)} nd={nd("scafo")} />
         </div>
       </div>
 
       <div className="centro-piede">
-        <div className="spie">
+        <div className={`spie ${nd("spie") ? "non-fornito" : ""}`}>
           {SPIE.map((k) => (
             <Esagono key={k} nome={k.toUpperCase()} stato={nave ? nave.spie?.[k] : null} />
           ))}
         </div>
+        {nd("spie") && <div className="nd-sotto"><TitoloNd nd /></div>}
         <div className="targhette">
           <span className="targhette-titolo">{T.ifcs}</span>
-          {IFCS.map((k) => (
+          <TitoloNd nd={nd("ifcs")} />
+          {!nd("ifcs") && IFCS.map((k) => (
             <Targhetta key={k} nome={k} acceso={nave?.ifcs?.[k]?.attivo} disponibile={nave?.ifcs?.[k]?.abilitato !== false} />
           ))}
         </div>
         <div className="targhette">
           <span className="targhette-titolo">{T.potenza}</span>
-          {POTENZA.map((k) => (
+          <TitoloNd nd={nd("potenza")} />
+          {!nd("potenza") && POTENZA.map((k) => (
             <Targhetta key={k} nome={k} acceso={nave?.potenza?.[k]} />
           ))}
         </div>
@@ -191,23 +208,25 @@ function Centro({ nave }) {
   );
 }
 
-function Sistemi({ nave }) {
+function Sistemi({ nave, nonForniti }) {
   const T = useT();
+  const nd = useNd(nonForniti);
   const s = nave?.sistemi;
   return (
     <Cornice titolo={T.sistemi} extra={s?.boost?.attivo ? T.boostAttivo : null} className="c-sistemi">
       <div className="anelli">
-        <Anello rapporto={s?.idrogeno} etichetta={T.idrogeno} />
-        <Anello rapporto={s?.quantum} etichetta={T.quantum} />
-        <Anello rapporto={s?.scudi} etichetta={T.scudi} />
+        <Anello rapporto={s?.idrogeno} etichetta={T.idrogeno} nd={nd("idrogeno")} />
+        <Anello rapporto={s?.quantum} etichetta={T.quantum} nd={nd("quantum")} />
+        <Anello rapporto={s?.scudi} etichetta={T.scudi} nd={nd("scudi")} />
       </div>
-      <Segmenti rapporto={s?.boost?.riserva} etichetta={T.boost} />
+      <Segmenti rapporto={s?.boost?.riserva} etichetta={T.boost} nd={nd("boost")} />
     </Cornice>
   );
 }
 
-function Armi({ armi }) {
+function Armi({ armi, nonForniti }) {
   const T = useT();
+  const nd = useNd(nonForniti);
   return (
     <Cornice titolo={T.armi} extra={armi?.gimbalBloccati ? T.gimbal : null} className="c-armi">
       <div className="armi-pronte">
@@ -216,7 +235,9 @@ function Armi({ armi }) {
             ? Array.from({ length: Math.max(armi.totali, 1) }, (_, i) => <span key={i} className={`pip ${i < armi.pronte ? "on" : ""}`} />)
             : <span className="attesa">—</span>}
         </div>
-        <span className="armi-conteggio">{armi ? `${armi.pronte}/${armi.totali} ${T.pronte}` : T.nessunDato}</span>
+        <span className={`armi-conteggio ${nd("armi") ? "tono-nd" : ""}`}>
+          {armi ? `${armi.pronte}/${armi.totali} ${T.pronte}` : nd("armi") ? T.nonFornito : T.nessunDato}
+        </span>
       </div>
       <div className="contatori">
         <div className="contatore">
@@ -236,19 +257,20 @@ function Armi({ armi }) {
   );
 }
 
-function Personaggio({ p }) {
+function Personaggio({ p, nonForniti }) {
   const T = useT();
+  const nd = useNd(nonForniti);
   const tr = useTr();
   return (
     <Cornice titolo={T.pilota} extra={p ? (p.aria ? T.ariaOk : T.noAria) : null} className="c-pilota">
       <div className="pilota-riga">
-        <Anello rapporto={p?.salute?.rapporto} etichetta={T.salute} dimensione={84} />
-        <Anello rapporto={p?.ossigeno?.rapporto} etichetta={T.ossigeno} dimensione={84} />
-        <Battito bpm={p?.battito ?? null} />
+        <Anello rapporto={p?.salute?.rapporto} etichetta={T.salute} dimensione={84} nd={nd("salute")} />
+        <Anello rapporto={p?.ossigeno?.rapporto} etichetta={T.ossigeno} dimensione={84} nd={nd("ossigeno")} />
+        <Battito bpm={nd("battito") ? null : p?.battito ?? null} />
       </div>
       <div className="dati-colonna">
-        <Dato etichetta={T.posizione} valore={p ? `${tr(p.posizione)}${p.ruolo ? ` · ${tr(p.ruolo)}` : ""}` : null} />
-        <Dato etichetta="aUEC" valore={p?.auec == null ? null : numero(p.auec)} />
+        <Dato etichetta={T.posizione} valore={p ? `${tr(p.posizione)}${p.ruolo ? ` · ${tr(p.ruolo)}` : ""}` : null} nd={nd("posizione")} />
+        <Dato etichetta="aUEC" valore={p?.auec == null ? null : numero(p.auec)} nd={nd("auec")} />
       </div>
     </Cornice>
   );
@@ -327,11 +349,11 @@ export default function App() {
               {dati && <Server server={dati.server} ping={dati.ping} lingua={lingua} />}
               {dati && <Eventi eventi={dati.eventi} />}
             </div>
-            <Centro nave={nave} />
+            <Centro nave={nave} nonForniti={dati?.nonForniti} />
             <div className="colonna">
-              <Sistemi nave={nave} />
-              <Armi armi={dati?.armi ?? null} />
-              <Personaggio p={dati?.personaggio ?? null} />
+              <Sistemi nave={nave} nonForniti={dati?.nonForniti} />
+              <Armi armi={dati?.armi ?? null} nonForniti={dati?.nonForniti} />
+              <Personaggio p={dati?.personaggio ?? null} nonForniti={dati?.nonForniti} />
             </div>
           </main>
         </div>

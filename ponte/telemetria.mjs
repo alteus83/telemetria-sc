@@ -3,6 +3,7 @@
 // open source "Verse Data Gateway" (licenza Apache-2.0): non sono un SDK
 // ufficiale di CIG e potrebbero cambiare con le patch del gioco.
 
+import net from "node:net";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import grpc from "@grpc/grpc-js";
@@ -54,8 +55,105 @@ function elencaServizi(indirizzo) {
   return prova(Riflessione[0]).then((r) => r ?? prova(Riflessione[1]));
 }
 
+// ---------------------------------------------------------------------------
+// Sonda a basso livello: apre la porta "a mano" e guarda i primi byte.
+// 1. aspetta un attimo per vedere se il servizio parla da solo (alcuni lo fanno);
+// 2. manda il saluto iniziale di HTTP/2 (quello che manda gRPC) e guarda la risposta.
+// Così si capisce se dietro c'è qualcosa di simile alla telemetria o tutt'altro.
+// ---------------------------------------------------------------------------
+const SALUTO_HTTP2 = Buffer.concat([
+  Buffer.from("PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n", "latin1"),
+  Buffer.from([0, 0, 0, 4, 0, 0, 0, 0, 0]), // frame SETTINGS vuoto
+]);
+
+function primiByte(buf, quanti = 24) {
+  const pezzo = buf.subarray(0, quanti);
+  const esa = [...pezzo].map((b) => b.toString(16).padStart(2, "0")).join(" ");
+  const testo = pezzo.toString("latin1").replace(/[^\x20-\x7e]/g, ".");
+  return `${esa} | ${testo}`;
+}
+
+// Un frame HTTP/2: 3 byte di lunghezza, poi il tipo (4 = SETTINGS, 7 = GOAWAY)
+const frameHttp2 = (b, tipo) => b.length >= 9 && b[3] === tipo && b.readUIntBE(0, 3) <= 16384;
+
+export function classificaRisposta({ spontanei, risposta, chiusa }) {
+  // Molti server HTTP/2 si presentano da soli, appena collegati, con il frame SETTINGS.
+  if (frameHttp2(spontanei, 4)) {
+    return { tipo: "http2", testo: "risponde in HTTP/2 (lo stesso linguaggio di gRPC e della telemetria)" };
+  }
+  if (spontanei.length) {
+    return { tipo: "altro", testo: `il servizio parla da solo appena collegati (non è gRPC): ${primiByte(spontanei)}` };
+  }
+  if (!risposta.length) {
+    return chiusa
+      ? { tipo: "chiude", testo: "chiude la connessione senza rispondere al saluto HTTP/2" }
+      : { tipo: "muta", testo: "accetta la connessione ma resta muta (nessun byte, nemmeno al saluto HTTP/2)" };
+  }
+  if (frameHttp2(risposta, 4)) {
+    return { tipo: "http2", testo: "risponde in HTTP/2 (lo stesso linguaggio di gRPC e della telemetria)" };
+  }
+  if (frameHttp2(risposta, 7)) {
+    return { tipo: "http2", testo: "parla HTTP/2 ma rifiuta subito la connessione (GOAWAY)" };
+  }
+  const inizio = risposta.toString("latin1", 0, Math.min(risposta.length, 80));
+  if (/^HTTP\/1\.[01] /.test(inizio)) {
+    return { tipo: "http1", testo: `è un server web normale, non HTTP/2 (${inizio.split("\r\n")[0]})` };
+  }
+  if ((risposta[0] === 0x15 || risposta[0] === 0x16) && risposta[1] === 0x03) {
+    return { tipo: "tls", testo: "usa una connessione cifrata (TLS): non è la telemetria in chiaro" };
+  }
+  return { tipo: "altro", testo: `protocollo sconosciuto, primi byte: ${primiByte(risposta)}` };
+}
+
+export function sondaPorta(host, porta, { attesaSpontanei = 600, attesaRisposta = 1500 } = {}) {
+  return new Promise((risolvi) => {
+    const spontanei = [];
+    const risposta = [];
+    let fase = "spontanei";
+    let chiusa = false;
+    let fatto = false;
+    const timer = [];
+    const socket = net.connect({ host, port: porta });
+    const fine = (r) => {
+      if (fatto) return;
+      fatto = true;
+      timer.forEach(clearTimeout);
+      socket.destroy();
+      risolvi(r ?? classificaRisposta({ spontanei: Buffer.concat(spontanei), risposta: Buffer.concat(risposta), chiusa }));
+    };
+    socket.setTimeout(3000, () => fine({ tipo: "nessuna", testo: "non accetta la connessione (tempo scaduto)" }));
+    socket.on("error", (e) => {
+      if (fase === "connessione" || !socket.remoteAddress) return fine({ tipo: "chiusa", testo: `porta chiusa (${e.code || e.message})` });
+      chiusa = true;
+      fine();
+    });
+    socket.on("data", (b) => (fase === "spontanei" ? spontanei : risposta).push(b));
+    socket.on("end", () => {
+      chiusa = true;
+      fine();
+    });
+    socket.on("connect", () => {
+      socket.setTimeout(0);
+      timer.push(
+        setTimeout(() => {
+          if (spontanei.length) return fine();
+          fase = "risposta";
+          socket.write(SALUTO_HTTP2);
+          timer.push(setTimeout(() => fine(), attesaRisposta));
+        }, attesaSpontanei)
+      );
+    });
+  });
+}
+
 // Capisce cosa c'è su una porta che accetta connessioni ma non manda dati.
 export async function diagnosticaPorta(host, porta) {
+  const sonda = await sondaPorta(host, porta);
+  const d = await diagnosticaGrpc(host, porta);
+  return { ...d, sonda: sonda.tipo, testo: `${d.testo}; a basso livello: ${sonda.testo}` };
+}
+
+async function diagnosticaGrpc(host, porta) {
   const indirizzo = `${host}:${porta}`;
   const c = new Servizio(indirizzo, grpc.credentials.createInsecure());
   const r = await new Promise((risolvi) =>
@@ -97,8 +195,10 @@ function normalizzaNave(v) {
   const volo = s.flight ?? {};
   const strum = volo.instruments ?? {};
   const imp = volo.settings ?? {};
-  const spie = s.annunciators ?? {};
-  const pot = s.power ?? {};
+  // spie e potenza possono non arrivare affatto: in quel caso null ("non fornito"),
+  // non "tutto spento"
+  const spie = s.annunciators;
+  const pot = s.power;
   return {
     nome: s.name || s.class_name || "Sconosciuta",
     produttore: s.manufacturer || null,
@@ -127,7 +227,7 @@ function normalizzaNave(v) {
         ? { attivo: !!strum.boost.engaged, riserva: valido(strum.boost.reserves), critico: !!strum.boost.critical }
         : null,
     },
-    spie: Object.fromEntries(Object.entries(spie).map(([k, val]) => [k, ultimaParte(val)])),
+    spie: spie ? Object.fromEntries(Object.entries(spie).map(([k, val]) => [k, ultimaParte(val)])) : null,
     ifcs: {
       CPL: disponibilita(imp.ifcs_coupled),
       ESP: disponibilita(imp.ifcs_esp),
@@ -142,7 +242,7 @@ function normalizzaNave(v) {
       VNT: disponibilita(imp.ifcs_wind_compensation),
       CMD: disponibilita(imp.ifcs_command_behaviour),
     },
-    potenza: {
+    potenza: pot ? {
       REA: !!pot.powerplants,
       MOT: !!pot.engines,
       ARM: !!pot.weapons,
@@ -152,7 +252,7 @@ function normalizzaNave(v) {
       SEN: !!pot.sensors,
       GSC: !!pot.shield_generators,
       ESC: !!pot.shield_emitters,
-    },
+    } : null,
   };
 }
 
@@ -280,8 +380,10 @@ export function avviaTelemetria({
     }, 1000);
     timerSorveglia = sorveglia;
 
+    let pacchetti = 0;
     chiamata.on("data", (frame) => {
       ultimaAttivita = Date.now();
+      pacchetti += 1;
       if (!ricevuto) {
         ricevuto = true;
         indice -= 1; // restiamo su questa porta ai prossimi tentativi
@@ -314,10 +416,28 @@ export function avviaTelemetria({
       if (!ricevuto && giaSegnalate.get(porta) !== motivo) {
         giaSegnalate.set(porta, motivo);
         scrivi(`Telemetria: porta ${porta} non risponde (${motivo})`);
+        // La porta è aperta ma la risposta non è quella attesa: guardiamo cosa c'è dietro.
+        if (!/ECONNREFUSED/i.test(motivo) && !diagnosticate.has(porta)) {
+          diagnosticate.add(porta);
+          sondaPorta(host, porta)
+            .then((d) => scrivi(`Telemetria: porta ${porta}, a basso livello: ${d.testo}`))
+            .catch(() => {});
+        }
+      } else if (ricevuto) {
+        scrivi(`Telemetria: porta ${porta}: flusso interrotto dopo ${pacchetti} pacchetti (${motivo})`);
       }
       riprova(motivo);
     });
-    chiamata.on("end", () => riprova("Flusso terminato dal gioco"));
+    chiamata.on("end", () => {
+      if (!chiusa) {
+        scrivi(
+          ricevuto
+            ? `Telemetria: porta ${porta}: il gioco ha chiuso il flusso dopo ${pacchetti} pacchetti`
+            : `Telemetria: porta ${porta}: il gioco ha chiuso il flusso SENZA mandare dati`
+        );
+      }
+      riprova("Flusso terminato dal gioco");
+    });
   }
 
   collega();

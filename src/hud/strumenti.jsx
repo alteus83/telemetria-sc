@@ -108,10 +108,22 @@ export function Quadrante({
 }
 
 // Piccolo anello percentuale (salute, ossigeno, carburante)
-export function Anello({ rapporto, etichetta, dimensione = 92 }) {
+// nd: testo da mostrare se il dato non è fornito dal gioco (es. "N/D"), altrimenti null
+export function Anello({ rapporto, etichetta, dimensione = 92, nd = null }) {
   const c = dimensione / 2;
   const r = c - 8;
-  const v = rapporto == null || !Number.isFinite(rapporto) ? null : limita(rapporto, 0, 1);
+  const v = nd || rapporto == null || !Number.isFinite(rapporto) ? null : limita(rapporto, 0, 1);
+  if (nd) {
+    return (
+      <div className="anello non-fornito">
+        <svg viewBox={`0 0 ${dimensione} ${dimensione}`}>
+          <path d={arco(c, c, r, -135, 135)} className="arco-fondo" strokeWidth="7" />
+          <text x={c} y={c + 6} className="anello-valore nd">{nd}</text>
+        </svg>
+        <span className="anello-etichetta">{etichetta}</span>
+      </div>
+    );
+  }
   const tono = tonoLivello(v);
   return (
     <div className="anello">
@@ -127,8 +139,8 @@ export function Anello({ rapporto, etichetta, dimensione = 92 }) {
 }
 
 // Barra a segmenti (boost, carburante)
-export function Segmenti({ rapporto, etichetta, quanti = 20 }) {
-  const v = rapporto == null || !Number.isFinite(rapporto) ? null : limita(rapporto, 0, 1);
+export function Segmenti({ rapporto, etichetta, quanti = 20, nd = null }) {
+  const v = nd || rapporto == null || !Number.isFinite(rapporto) ? null : limita(rapporto, 0, 1);
   const accesi = v == null ? 0 : Math.round(v * quanti);
   const tono = tonoLivello(v);
   return (
@@ -139,7 +151,7 @@ export function Segmenti({ rapporto, etichetta, quanti = 20 }) {
           <span key={i} className={`segmento ${i < accesi ? `acceso tono-sfondo-${tono}` : ""}`} />
         ))}
       </div>
-      <span className={`segmenti-valore tono-${tono}`}>{percento(v)}</span>
+      <span className={`segmenti-valore ${nd ? "tono-nd" : `tono-${tono}`}`}>{nd ?? percento(v)}</span>
     </div>
   );
 }
@@ -150,7 +162,7 @@ export function Segmenti({ rapporto, etichetta, quanti = 20 }) {
 const SAGOMA =
   "M0,-118 L14,-70 L24,-30 L78,22 L84,52 L34,44 L24,78 L10,70 L0,84 L-10,70 L-24,78 L-34,44 L-84,52 L-78,22 L-24,-30 L-14,-70 Z";
 
-export function NaveScudi({ nave, massimoVelocita }) {
+export function NaveScudi({ nave, massimoVelocita, ndScudi = null }) {
   const D = 600;
   const c = D / 2;
   const facce = nave?.sistemi?.facceScudi ?? [];
@@ -214,7 +226,7 @@ export function NaveScudi({ nave, massimoVelocita }) {
             {v != null && v > 0 && (
               <path d={arco(c, c, 160, l.da, l.a)} className={`scudo tono-tratto-${tono}`} style={{ opacity: 0.35 + v * 0.65 }} />
             )}
-            <text x={tx} y={ty + 5} className={`scudo-testo tono-${tono}`}>{v == null ? "--" : Math.round(v * 100)}</text>
+            <text x={tx} y={ty + 5} className={`scudo-testo ${ndScudi ? "tono-nd" : `tono-${tono}`}`}>{ndScudi ?? (v == null ? "--" : Math.round(v * 100))}</text>
           </g>
         );
       })}

@@ -282,3 +282,96 @@ test("Schermata: la tela riempie sempre tutta la finestra", async () => {
   assert.equal(calcolaTela(1920, 1080).verticale, false);
   assert.equal(calcolaTela(1080, 1920).verticale, true);
 });
+
+test("Sonda a basso livello: riconosce HTTP/2, web, muta, chiude, parla da sola", async () => {
+  const net = await import("node:net");
+  const http = await import("node:http");
+  const http2 = await import("node:http2");
+  const { sondaPorta } = await import("../telemetria.mjs");
+  const ascolta = (srv) => new Promise((ok) => srv.listen(0, "127.0.0.1", () => ok(srv.address().port)));
+  const opz = { attesaSpontanei: 200, attesaRisposta: 600 };
+  const prove = [
+    [http2.createServer(), "http2"],
+    [http.createServer((_q, r) => r.end("ciao")), "http1"],
+    [net.createServer(() => {}), "muta"],
+    [net.createServer((s) => s.end()), "chiude"],
+    [net.createServer((s) => s.write("BENVENUTO\r\n")), "altro"],
+  ];
+  for (const [srv, atteso] of prove) {
+    const porta = await ascolta(srv);
+    const r = await sondaPorta("127.0.0.1", porta, opz);
+    srv.close();
+    srv.closeAllConnections?.();
+    for (const s of srv._sockets ?? []) s.destroy();
+    assert.equal(r.tipo, atteso, `${atteso}: ${r.testo}`);
+  }
+  // porta chiusa: nessuno in ascolto
+  const libero = net.createServer();
+  const portaLibera = await ascolta(libero);
+  await new Promise((ok) => libero.close(ok));
+  assert.equal((await sondaPorta("127.0.0.1", portaLibera, opz)).tipo, "chiusa");
+});
+
+test("Copertura: i dati mai arrivati diventano 'non forniti' solo dopo l'attesa", async () => {
+  const { creaCopertura } = await import("../copertura.mjs");
+  let t = 0;
+  const righe = [];
+  const c = creaCopertura({ attesa: 15000, ora: () => t, scrivi: (x) => righe.push(x) });
+  // come la LIVE 4.10: scafo a 0 (non mandato), scudi assenti; idrogeno presente
+  const frame = {
+    nave: { scafo: 0, sistemi: { scudi: null, facceScudi: [], idrogeno: 0.8, quantum: 0.5, boost: null },
+      volo: { altitudine: 100, g: 1 }, modalita: "SCM", carrello: "DEPLOYED", spie: { pwr: "NOMINAL" },
+      ifcs: { CPL: { attivo: true, abilitato: true } }, potenza: null },
+    armi: { pronte: 1, totali: 1 },
+    personaggio: null,
+  };
+  c.osserva(frame);
+  assert.deepEqual(c.nonForniti(), []); // troppo presto per dirlo
+  t = 16000;
+  c.osserva(frame);
+  assert.deepEqual(c.nonForniti(), ["scafo", "scudi", "boost", "potenza"]);
+  assert.ok(righe.at(-1).includes("scafo, scudi, boost, potenza"));
+  // lo scafo arriva: non è più "non fornito"
+  c.osserva({ ...frame, nave: { ...frame.nave, scafo: 0.9 } });
+  assert.deepEqual(c.nonForniti(), ["scudi", "boost", "potenza"]);
+  // il personaggio non è mai comparso: nessun suo dato viene dichiarato mancante
+  assert.ok(!c.nonForniti().includes("salute"));
+  c.azzera();
+  assert.deepEqual(c.nonForniti(), []);
+});
+
+test("Telemetria: spie e potenza assenti restano 'non fornite', non 'spente'", async () => {
+  const { normalizzaFrame } = await import("../telemetria.mjs");
+  const senza = normalizzaFrame({ vehicle: { state: { name: "X", flight: { instruments: {} } } } });
+  assert.equal(senza.nave.spie, null);
+  assert.equal(senza.nave.potenza, null);
+  const con = normalizzaFrame({ vehicle: { state: { name: "X", power: { engines: true }, annunciators: { pwr: "ANNUNCIATOR_STATE_NOMINAL" } } } });
+  assert.equal(con.nave.potenza.MOT, true);
+  assert.equal(con.nave.potenza.ARM, false);
+  assert.equal(con.nave.spie.pwr, "NOMINAL");
+});
+
+test("Telemetria: scrive nel registro quando il gioco chiude il flusso senza dati", async () => {
+  const def = protoLoader.loadSync("sc/game/telemetry/v1/api.proto", {
+    includeDirs: [path.join(cartella, "..", "proto")], keepCase: true, enums: String,
+  });
+  const pkg = grpc.loadPackageDefinition(def).sc.game.telemetry.v1;
+  const srv = new grpc.Server();
+  srv.addService(pkg.GameTelemetryService.service, {
+    TelemetryStream(chiamata) { chiamata.end(); }, // chiude subito, senza dati
+    ListTriggerableActions(_c, cb) { cb(null, { actions: [] }); },
+    TriggerGameAction(_c, cb) { cb(null, {}); },
+  });
+  const porta = await new Promise((ok, ko) =>
+    srv.bindAsync("127.0.0.1:0", grpc.ServerCredentials.createInsecure(), (e, p) => (e ? ko(e) : ok(p)))
+  );
+  const righe = [];
+  const stato = avviaTelemetria({
+    host: "127.0.0.1", porte: [porta], portaDalLog: () => null,
+    onDati: () => {}, onEvento: () => {}, scrivi: (t) => righe.push(t),
+  });
+  await new Promise((r) => setTimeout(r, 1000));
+  stato.ferma();
+  srv.forceShutdown();
+  assert.ok(righe.some((t) => t.includes("SENZA mandare dati")), righe.join("\n"));
+});

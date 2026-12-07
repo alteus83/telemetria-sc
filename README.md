@@ -65,6 +65,13 @@ nearby city is used). If none works, the ping shows `---` and only the time
 The app writes a log to `%APPDATA%\Telemetria SC\registro.txt` (exact path at the bottom of the
 Settings window).
 
+**N/A values**: the game does not always send every value (it depends on the version: for
+example LIVE 4.10 sends no shields or hull). If a value has never arrived after 15 seconds with
+the ship (or character) present, the dashboard shows **N/A** (or **NOT PROVIDED BY THE GAME**)
+instead of a misleading 0, and the log lists the missing values. Ports that stay silent are
+probed at a low level (HTTP/2, plain web server, TLS, silent) and the log says when the game
+closes the stream without sending data.
+
 ## Credits
 
 Telemetry protocol definitions in `ponte/proto/` come from the open-source project

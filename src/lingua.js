@@ -16,7 +16,7 @@ export const TESTI = {
     altitudine: "ALTITUDINE", velVerticale: "VEL. VERTICALE", altRadar: "ALT. RADAR", prua: "PRUA", scafo: "SCAFO",
     ifcs: "IFCS", potenza: "POTENZA",
     boostAttivo: "BOOST ATTIVO", idrogeno: "IDROGENO", quantum: "QUANTUM", scudi: "SCUDI", boost: "BOOST",
-    gimbal: "GIMBAL BLOCCATI", pronte: "PRONTE", nessunDato: "NESSUN DATO", decoy: "DECOY", noise: "NOISE", preset: "PRESET",
+    gimbal: "GIMBAL BLOCCATI", pronte: "PRONTE", nessunDato: "NESSUN DATO", nd: "N/D", nonFornito: "NON FORNITO DAL GIOCO", decoy: "DECOY", noise: "NOISE", preset: "PRESET",
     ariaOk: "ARIA OK", noAria: "NO ARIA", salute: "SALUTE", ossigeno: "OSSIGENO", posizione: "POSIZIONE",
     gioco: "GIOCO", log: "LOG", telem: "TELEM", apriImpostazioni: "Apri le Impostazioni (F2)",
     avvisi: {
@@ -48,7 +48,7 @@ export const TESTI = {
     altitudine: "ALTITUDE", velVerticale: "VERT. SPEED", altRadar: "RADAR ALT.", prua: "HEADING", scafo: "HULL",
     ifcs: "IFCS", potenza: "POWER",
     boostAttivo: "BOOST ACTIVE", idrogeno: "HYDROGEN", quantum: "QUANTUM", scudi: "SHIELDS", boost: "BOOST",
-    gimbal: "GIMBALS LOCKED", pronte: "READY", nessunDato: "NO DATA", decoy: "DECOY", noise: "NOISE", preset: "PRESET",
+    gimbal: "GIMBALS LOCKED", pronte: "READY", nessunDato: "NO DATA", nd: "N/A", nonFornito: "NOT PROVIDED BY THE GAME", decoy: "DECOY", noise: "NOISE", preset: "PRESET",
     ariaOk: "AIR OK", noAria: "NO AIR", salute: "HEALTH", ossigeno: "OXYGEN", posizione: "POSITION",
     gioco: "GAME", log: "LOG", telem: "TELEM", apriImpostazioni: "Open Settings (F2)",
     avvisi: {

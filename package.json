@@ -4,7 +4,7 @@
   "description": "Telemetria di Star Citizen su schermo secondario",
   "author": "alteus83",
   "private": true,
-  "version": "2.5.1",
+  "version": "2.6.0",
   "type": "module",
   "main": "app/main.mjs",
   "scripts": {
@@ -12,6 +12,7 @@
     "build": "vite build",
     "ponte": "node ponte/index.mjs",
     "demo": "node ponte/index.mjs --demo",
+    "demo:parziale": "node ponte/index.mjs --demo --parziale",
     "app": "vite build && electron .",
     "pacchetto": "vite build && electron-builder --win nsis --x64 --publish never",
     "test": "node --test ponte/test/ponte.test.mjs"

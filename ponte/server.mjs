@@ -17,6 +17,7 @@ import { avviaLettoreLog } from "./gamelog.mjs";
 import { avviaMisuraPing } from "./ping.mjs";
 import { avviaTelemetria } from "./telemetria.mjs";
 import { avviaDemo } from "./demo.mjs";
+import { creaCopertura } from "./copertura.mjs";
 import { testoEvento, linguaDiSistema } from "./eventi.mjs";
 
 const cartella = path.dirname(fileURLToPath(import.meta.url));
@@ -42,6 +43,8 @@ const TIPI = {
 export function avviaPonte({ config, demo = false, giocoAperto = () => null, porteGioco = () => [], scrivi = console.log }) {
   let ultimiDati = { nave: null, armi: null, personaggio: null };
   const registro = []; // ultimi eventi, il più recente per primo
+  // Quali dati il gioco manda davvero (gli altri compaiono come N/D)
+  const copertura = creaCopertura({ scrivi });
 
   // evento = { k, p } (vedi eventi.mjs). Nel file di registro sempre in italiano.
   function aggiungiEvento(evento) {
@@ -53,6 +56,7 @@ export function avviaPonte({ config, demo = false, giocoAperto = () => null, por
 
   function riceviDati(d) {
     ultimiDati = { nave: d.nave, armi: d.armi, personaggio: d.personaggio };
+    copertura.osserva(ultimiDati);
     for (const codice of d.eventi) aggiungiEvento({ k: codice });
   }
 
@@ -73,7 +77,10 @@ export function avviaPonte({ config, demo = false, giocoAperto = () => null, por
       porteGioco,
       scrivi,
       onDati: riceviDati,
-      onEvento: aggiungiEvento,
+      onEvento: (evento) => {
+        if (evento.k === "telemetriaOk") copertura.azzera(); // nuova sessione: si ricomincia a osservare
+        aggiungiEvento(evento);
+      },
     });
     return {
       get server() {
@@ -146,6 +153,7 @@ export function avviaPonte({ config, demo = false, giocoAperto = () => null, por
       nave: telemetriaViva ? ultimiDati.nave : null,
       armi: telemetriaViva ? ultimiDati.armi : null,
       personaggio: telemetriaViva ? ultimiDati.personaggio : null,
+      nonForniti: telemetriaViva ? copertura.nonForniti() : [],
       eventi: registro.map(({ ora, evento }) => ({ ora, testo: testoEvento(evento, lingua) })),
     };
   }

@@ -1,7 +1,21 @@
 // Modalità dimostrativa: genera dati finti ma realistici, per provare lo
 // schermo senza avere il gioco aperto. Si avvia con: npm run demo
+// Con "npm run demo:parziale" simula un gioco che NON manda tutti i dati
+// (scafo, scudi, idrogeno, spie, potenza), come succede in alcune versioni:
+// dopo 15 secondi quei riquadri mostrano N/D.
 
-export function avviaDemo({ onDati, onEvento }) {
+// Toglie i dati come farebbe un gioco che non li fornisce (i numeri semplici arrivano come 0).
+function togliDati(d) {
+  d.nave.scafo = 0;
+  d.nave.sistemi.scudi = null;
+  d.nave.sistemi.facceScudi = [];
+  d.nave.sistemi.idrogeno = 0;
+  d.nave.spie = null;
+  d.nave.potenza = null;
+  return d;
+}
+
+export function avviaDemo({ onDati, onEvento, parziale = process.argv.includes("--parziale") }) {
   const server = {
     ip: "203.0.113.42", // indirizzo riservato agli esempi, non è un server vero
     porta: 64090,
@@ -30,7 +44,8 @@ export function avviaDemo({ onDati, onEvento }) {
       onEvento({ k: "colpo" });
     }
     telemetria.ultimoPacchetto = Date.now();
-    onDati({
+    const invia = parziale ? (d) => onDati(togliDati(d)) : onDati;
+    invia({
       nave: {
         nome: "Gladius",
         produttore: "Aegis Dynamics",

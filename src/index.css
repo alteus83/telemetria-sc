@@ -136,7 +136,11 @@ body {
 @keyframes pulsa { 50% { opacity: 0.6; } }
 
 /* ---------- impaginazione ---------- */
-.cruscotto { flex: 1; min-height: 0; display: grid; grid-template-columns: 450px minmax(0, 1fr) 450px; gap: 22px; }
+.cruscotto {
+  flex: 1; min-height: 0; display: grid; gap: 22px;
+  /* le colonne laterali crescono un po' quando c'è spazio, il centro prende il resto */
+  grid-template-columns: minmax(450px, 0.45fr) minmax(0, 1fr) minmax(450px, 0.45fr);
+}
 .colonna { display: flex; flex-direction: column; gap: 16px; min-height: 0; }
 
 /* ---------- pannelli con angoli tagliati ---------- */
@@ -220,8 +224,12 @@ svg text { font-family: var(--titoli); }
 .nave-sotto { color: var(--tenue); font-size: 17px; letter-spacing: 0.1em; text-transform: uppercase; }
 .nave-stati { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; max-width: 460px; }
 
-.centro-corpo { flex: 1; min-height: 0; display: grid; grid-template-columns: 130px 1fr 190px; align-items: center; }
-.nave-scudi { width: 600px; height: 600px; justify-self: center; }
+.centro-corpo {
+  flex: 1; min-height: 0; display: grid; align-items: center;
+  grid-template-columns: 130px minmax(0, 1fr) 190px; grid-template-rows: minmax(0, 1fr);
+}
+/* la nave cresce con lo spazio disponibile, sempre rotonda */
+.nave-scudi { width: 100%; height: 100%; min-height: 480px; justify-self: center; align-self: stretch; }
 .sagoma { fill: rgba(79, 216, 255, 0.16); stroke: var(--accento); stroke-width: 2; filter: drop-shadow(0 0 8px rgba(79, 216, 255, 0.8)); }
 .sagoma.spenta { fill: rgba(79, 216, 255, 0.04); stroke: var(--spento); filter: none; }
 .sagoma-linee { fill: none; stroke: rgba(79, 216, 255, 0.45); stroke-width: 1; }
@@ -305,7 +313,7 @@ svg text { font-family: var(--titoli); }
 .battito-unita { font-family: var(--titoli); font-size: 11px; color: var(--tenue); letter-spacing: 0.14em; position: relative; }
 
 /* ---------- monitor verticale (1080×1920) ---------- */
-.scena.verticale { width: 1080px; height: 1920px; }
+
 .verticale .testata { grid-template-columns: 1fr auto; grid-template-rows: 60px 60px; height: auto; row-gap: 4px; }
 .verticale .testata-sx { grid-row: 1; grid-column: 1; }
 .verticale .testata-dx { grid-row: 1; grid-column: 2; }
@@ -313,7 +321,8 @@ svg text { font-family: var(--titoli); }
 .verticale .avviso { width: 100%; }
 .verticale .cruscotto {
   grid-template-columns: 1fr 1fr;
-  grid-template-rows: auto auto auto minmax(0, 1fr);
+  /* lo spazio in più va soprattutto alla nave, poi a pilota ed eventi */
+  grid-template-rows: auto minmax(760px, 1.6fr) auto minmax(320px, 1fr);
   grid-template-areas: "server server" "centro centro" "sistemi armi" "pilota eventi";
   gap: 18px;
 }
@@ -327,5 +336,5 @@ svg text { font-family: var(--titoli); }
 .verticale .c-server .cornice-corpo { display: grid; grid-template-columns: 540px 1fr; gap: 26px; align-items: center; }
 .verticale .c-server .ping-zona { margin: 0; }
 .verticale .centro-testa { padding-bottom: 4px; }
-.verticale .centro-corpo { flex: none; }
+.verticale .centro { min-height: 0; }
 .verticale .centro-piede { padding-top: 0; }

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { usePonte } from "./usePonte.js";
+import { calcolaTela } from "./tela.js";
 import { TESTI, ContestoLingua, useT, traduciRegione, linguaBrowser } from "./lingua.js";
 import {
   Cornice, Quadrante, Anello, Segmenti, NaveScudi, Bussola, NastroVerticale, Esagono, Targhetta,
@@ -15,17 +16,10 @@ function useTr() {
   return (v) => (v ? T.stati[v] ?? v : trattino);
 }
 
-// La schermata è disegnata a 1920×1080 (orizzontale) o 1080×1920 (verticale, per i
-// monitor ruotati) e si adatta a qualsiasi finestra. Sceglie da sola in base alla forma.
 function useScala() {
-  const [s, setS] = useState({ scala: 1, verticale: false });
+  const [s, setS] = useState(() => calcolaTela(window.innerWidth, window.innerHeight));
   useEffect(() => {
-    const calcola = () => {
-      const w = window.innerWidth;
-      const h = window.innerHeight;
-      const verticale = h > w;
-      setS({ verticale, scala: verticale ? Math.min(w / 1080, h / 1920) : Math.min(w / 1920, h / 1080) });
-    };
+    const calcola = () => setS(calcolaTela(window.innerWidth, window.innerHeight));
     calcola();
     window.addEventListener("resize", calcola);
     return () => window.removeEventListener("resize", calcola);
@@ -120,7 +114,7 @@ function Eventi({ eventi }) {
         <p className="attesa">{T.nessunEvento}</p>
       ) : (
         <ul className="registro">
-          {eventi.slice(0, 9).map((e, i) => (
+          {eventi.slice(0, 20).map((e, i) => (
             <li key={`${e.ora}-${i}`}>
               <span>{e.ora}</span>
               {e.testo}
@@ -264,7 +258,7 @@ function Personaggio({ p }) {
 
 export default function App() {
   const { dati, collegato } = usePonte();
-  const { scala, verticale } = useScala();
+  const { scala, verticale, larghezza, altezza } = useScala();
   // F2 = Impostazioni (solo dentro l'app per Windows)
   useEffect(() => {
     if (!window.telemetriaApp) return;
@@ -293,7 +287,10 @@ export default function App() {
   return (
     <ContestoLingua.Provider value={T}>
       <div className="schermo">
-        <div className={`scena ${verticale ? "verticale" : ""}`} style={{ transform: `translate(-50%, -50%) scale(${scala})` }}>
+        <div
+          className={`scena ${verticale ? "verticale" : ""}`}
+          style={{ width: larghezza, height: altezza, transform: `translate(-50%, -50%) scale(${scala})` }}
+        >
           <header className="testata">
             <div className="testata-sx">
               <span className="logo">TELEMETRIA SC</span>

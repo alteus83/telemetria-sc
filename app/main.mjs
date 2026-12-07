@@ -128,8 +128,11 @@ async function avvio() {
     }
     aggiornaTray();
     if (!imp.aperturaAutomatica) return;
-    if (aperto) apriSchermata();
-    else if (aperto === false) chiudiSchermata();
+    if (aperto) {
+      apriSchermata();
+      // Il gioco è partito: le Impostazioni non servono più (si riaprono con F2 o ⚙).
+      finestraImpostazioni?.close();
+    } else if (aperto === false) chiudiSchermata();
   }, (porte) => scrivi(`Porte in ascolto del gioco: ${porte.join(", ") || "nessuna"}`));
 
   // Aperta a mano (non all'accensione del PC): mostriamo le impostazioni.

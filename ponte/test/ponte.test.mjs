@@ -261,3 +261,15 @@ test("Telemetria: diagnosi di una porta che non è gRPC", async () => {
   srv.close();
   assert.equal(d.tipo, "altro");
 });
+
+test("Schermata: la tela riempie sempre tutta la finestra", async () => {
+  const { calcolaTela } = await import("../../src/tela.js");
+  for (const [w, h] of [[1920, 1080], [1066, 1150], [1080, 1920], [1600, 700], [2560, 1080], [800, 600], [1024, 600]]) {
+    const t = calcolaTela(w, h);
+    assert.ok(Math.abs(t.larghezza * t.scala - w) < 1, `larghezza ${w}x${h}`);
+    assert.ok(Math.abs(t.altezza * t.scala - h) < 2, `altezza ${w}x${h}`);
+    assert.ok(t.larghezza >= (t.verticale ? 1080 : 1920) && t.altezza >= (t.verticale ? 1900 : 1000), `minimi ${w}x${h}`);
+  }
+  assert.equal(calcolaTela(1920, 1080).verticale, false);
+  assert.equal(calcolaTela(1080, 1920).verticale, true);
+});

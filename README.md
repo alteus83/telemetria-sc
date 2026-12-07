@@ -54,8 +54,9 @@ the clock) and restart the game. Data arrives **only when your character is in t
 ## About the ping
 
 Star Citizen servers (on Google Cloud) usually **do not answer** measurements from outside. The app
-tries, in order: **direct** ping, **TCP** estimate, **datacenter** estimate (Google's public "gcping"
-test point in the same datacenter as the shard). If none works, the ping shows `---` and only the time
+tries, in order: **direct** ping, **TCP** estimate, **server area** estimate (from the server IP the
+app finds its Google region, then times a public Amazon test point in the same city; `≈` means a
+nearby city is used). If none works, the ping shows `---` and only the time
 **to the Google network entry** is shown ("NETWORK TO GOOGLE") — useful to check your connection, but
 **not** the ping to the server.
 

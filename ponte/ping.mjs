@@ -4,16 +4,16 @@
 // che funziona:
 //   1. icmp        il classico comando "ping"
 //   2. tcp         tempo di risposta a una richiesta di connessione
-//   3. datacenter  punto di test di Google nello stesso datacenter dello shard
+//   3. zona        punto di prova pubblico (Amazon) nella stessa città del server
 //   4. rete        ultimo nodo di rete che risponde lungo il percorso (tracert)
 // Dal 2 in poi il valore è una STIMA e la schermata lo dice.
 
 import { execFile } from "node:child_process";
 import net from "node:net";
-import { trovaDatacenter, misuraDatacenter } from "./datacenter.mjs";
+import { trovaZona, misuraZona } from "./datacenter.mjs";
 
 const suWindows = process.platform === "win32";
-const FASI = ["icmp", "tcp", "datacenter", "rete"];
+const FASI = ["icmp", "tcp", "zona", "rete"];
 const TENTATIVI_PER_FASE = 3;
 
 export function leggiTempoPing(testo) {
@@ -78,8 +78,8 @@ function tracert(ip) {
 export function avviaMisuraPing(ottieniServer, intervallo, scrivi = () => {}) {
   const stato = {
     ms: null,
-    metodo: null, // "icmp" | "tcp" | "datacenter" | "rete" | null
-    dettaglio: null, // es. "europe-west1 (Belgio)" o l'IP del nodo di rete
+    metodo: null, // "icmp" | "tcp" | "zona" | "rete" | null
+    dettaglio: null, // es. "Francoforte" (con ≈ se la città è solo vicina) o l'IP del nodo di rete
     ricerca: false, // true mentre stiamo ancora cercando un metodo che funzioni
     storico: [],
     perdite: 0,
@@ -89,9 +89,9 @@ export function avviaMisuraPing(ottieniServer, intervallo, scrivi = () => {}) {
   let fase = 0;
   let tentativiFase = 0;
   let successiFase = 0;
-  let datacenter = null; // { url, nome, regione } | false (non trovato)
+  let zona = null; // { url, nome, regione, aws, esatta } | false (non trovata)
   let nodo = null; // IP | false
-  let preparazione = null; // promessa in corso (ricerca datacenter / tracert)
+  let preparazione = null; // promessa in corso (ricerca zona / tracert)
   let occupato = false;
 
   function azzera() {
@@ -105,7 +105,7 @@ export function avviaMisuraPing(ottieniServer, intervallo, scrivi = () => {}) {
   function nuovoServer(nuovo) {
     ip = nuovo;
     fase = 0;
-    datacenter = null;
+    zona = null;
     nodo = null;
     preparazione = null;
     stato.ms = null;
@@ -118,16 +118,19 @@ export function avviaMisuraPing(ottieniServer, intervallo, scrivi = () => {}) {
   // Prepara (una volta per server) quello che serve alle fasi 3 e 4.
   // Restituisce true se la fase è pronta, false se non è ancora pronta.
   function prepara(nomeFase) {
-    if (nomeFase === "datacenter" && datacenter === null) {
-      preparazione ??= trovaDatacenter(ip)
-        .then(async (d) => {
-          datacenter = d;
-          scrivi(`Ping: datacenter del server ${d.regione} (${d.nome}), punto di test ${d.url}`);
-          await misuraDatacenter(d.url); // la prima apre la connessione: non la contiamo
+    if (nomeFase === "zona" && zona === null) {
+      preparazione ??= trovaZona(ip)
+        .then(async (z) => {
+          zona = z;
+          scrivi(
+            `Ping: server nella regione Google ${z.regione} (${z.nome}), misuro la zona con la regione Amazon ${z.aws} (${z.url})` +
+              (z.esatta ? "" : " (città vicina, stima approssimata)")
+          );
+          await misuraZona(z.url); // la prima apre la connessione: non la contiamo
         })
         .catch((e) => {
-          datacenter = false;
-          scrivi(`Ping: metodo datacenter non disponibile: ${e.message}`);
+          zona = false;
+          scrivi(`Ping: metodo zona del server non disponibile: ${e.message}`);
         })
         .finally(() => (preparazione = null));
       return false;
@@ -151,9 +154,9 @@ export function avviaMisuraPing(ottieniServer, intervallo, scrivi = () => {}) {
         return { ms: await pingIcmp(ip) };
       case "tcp":
         return { ms: await pingTcp(ip, server.porta) };
-      case "datacenter":
-        if (!datacenter) return { ms: null, saltaFase: true };
-        return { ms: await misuraDatacenter(datacenter.url), dettaglio: `${datacenter.regione} (${datacenter.nome})` };
+      case "zona":
+        if (!zona) return { ms: null, saltaFase: true };
+        return { ms: await misuraZona(zona.url), dettaglio: zona.esatta ? zona.nome : `≈ ${zona.nome}` };
       case "rete":
         if (!nodo) return { ms: null, saltaFase: true };
         return { ms: await pingIcmp(nodo), dettaglio: nodo };
@@ -189,7 +192,7 @@ export function avviaMisuraPing(ottieniServer, intervallo, scrivi = () => {}) {
           stato.dettaglio = null;
           stato.ms = null;
           fase = 0;
-          datacenter = null;
+          zona = null;
           nodo = null;
         }
         azzera();

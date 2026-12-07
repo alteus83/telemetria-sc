@@ -173,15 +173,20 @@ Traccia completata.`;
   assert.equal(ultimoNodo(testo, "35.205.141.100"), "74.125.51.148");
 });
 
-test("Datacenter: dall'IP alla regione Google e al punto di test", async () => {
-  const { regioneDaElenco, puntoDiTest, ipNellaRete } = await import("../datacenter.mjs");
+test("Zona del server: dall'IP alla regione Google e al punto di prova", async () => {
+  const { regioneDaElenco, puntoDiProva, ipNellaRete } = await import("../datacenter.mjs");
   assert.equal(ipNellaRete("35.205.141.100", "35.205.0.0/16"), true);
   assert.equal(ipNellaRete("35.206.1.1", "35.205.0.0/16"), false);
   const elenco = { prefixes: [{ ipv4Prefix: "35.204.0.0/14", scope: "x" }, { ipv4Prefix: "35.205.0.0/16", scope: "europe-west1" }] };
   assert.equal(regioneDaElenco(elenco, "35.205.141.100"), "europe-west1");
-  const ep = { "europe-west1": { URL: "https://europe-west1-abc.a.run.app/", RegionName: "Belgio" } };
-  assert.deepEqual(puntoDiTest(ep, "europe-west1"), { url: "https://europe-west1-abc.a.run.app", nome: "Belgio" });
-  assert.equal(puntoDiTest(ep, "us-east1"), null);
+  assert.deepEqual(puntoDiProva("europe-west3"), {
+    url: "https://dynamodb.eu-central-1.amazonaws.com/ping",
+    aws: "eu-central-1",
+    nome: "Francoforte",
+    esatta: true,
+  });
+  assert.equal(puntoDiProva("europe-west1").esatta, false);
+  assert.equal(puntoDiProva("regione-inesistente"), null);
 });
 
 test("user.cfg: aggiunge e corregge le righe senza toccare il resto", async () => {
@@ -217,12 +222,16 @@ test("Ping: legge i tempi da Windows in altre lingue", async () => {
   assert.equal(leggiTempoPing("ЋвўҐв ®в 1.2.3.4: зЁб«® Ў ©в=32 ўаҐ¬п=33¬б TTL=58"), 33);
 });
 
-test("Datacenter: punto di test in forme diverse della risposta", async () => {
-  const { puntoDiTest } = await import("../datacenter.mjs");
-  assert.equal(puntoDiTest([{ region: "us-east4", url: "https://a/" }], "us-east4").url, "https://a");
-  assert.equal(puntoDiTest({ "us-east4": "https://us-east4-x.a.run.app" }, "us-east4").url, "https://us-east4-x.a.run.app");
-  assert.equal(puntoDiTest({ regioni: { qualcosa: { link: "https://us-east4-y.a.run.app/" } } }, "us-east4").url, "https://us-east4-y.a.run.app");
-  assert.equal(puntoDiTest({ "us-east1": { URL: "https://us-east1-z.a.run.app" } }, "us-east4"), null);
+test("Zona del server: ogni regione ha un punto di prova Amazon valido", async () => {
+  const { ZONE, puntoDiProva } = await import("../datacenter.mjs");
+  // le regioni citate nel progetto ci devono essere tutte
+  for (const r of ["us-east4", "europe-west3", "europe-west2", "europe-west1", "us-west1", "asia-southeast1", "australia-southeast1"])
+    assert.ok(ZONE[r], `manca ${r}`);
+  for (const r of Object.keys(ZONE)) {
+    const p = puntoDiProva(r);
+    assert.match(p.url, /^https:\/\/dynamodb\.[a-z]{2}-[a-z]+-\d\.amazonaws\.com\/ping$/, r);
+    assert.equal(typeof p.esatta, "boolean");
+  }
 });
 
 test("Telemetria: una porta muta non blocca e viene diagnosticata", async () => {

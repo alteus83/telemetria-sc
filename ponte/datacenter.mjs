@@ -1,22 +1,63 @@
-// Stima del ping verso il datacenter del server di gioco.
+// Stima del ping verso la zona del server di gioco.
 // I server di Star Citizen girano su Google Cloud e non rispondono a misure
 // dall'esterno. Però:
 //  1. Google pubblica l'elenco ufficiale degli indirizzi IP di ogni datacenter
-//     (www.gstatic.com/ipranges/cloud.json): dall'IP del server ricaviamo la regione.
-//  2. Il progetto pubblico "gcping" (di Google) ha un punto di test in ogni regione:
-//     misuriamo quanto ci mette a rispondere quello della stessa regione.
+//     (www.gstatic.com/ipranges/cloud.json): dall'IP del server ricaviamo la regione
+//     (es. europe-west3 = Francoforte).
+//  2. Amazon ha un punto di prova pubblico in ogni sua regione
+//     (https://dynamodb.<regione>.amazonaws.com/ping, risponde "healthy").
+//     Misuriamo quello della regione Amazon NELLA STESSA CITTÀ (o la più vicina).
+// La misura avviene su una connessione già aperta (keep-alive) e la prima viene
+// scartata, così misuriamo solo il viaggio di andata e ritorno dei dati.
 // Il risultato è una stima vicina al ping reale verso lo shard.
 
 import https from "node:https";
 
 const URL_REGIONI = "https://www.gstatic.com/ipranges/cloud.json";
-// Più indirizzi possibili per l'elenco dei punti di test (il servizio può cambiarli).
-const URL_GCPING = ["https://global.gcping.com/api/endpoints", "https://gcping.com/api/endpoints"];
 
+// Regione Google → regione Amazon nella stessa città (esatta: true)
+// o nella più vicina (esatta: false, la stima è meno precisa).
+export const ZONE = {
+  "us-east4": { aws: "us-east-1", citta: "Virginia", esatta: true },
+  "us-east1": { aws: "us-east-1", citta: "Carolina del Sud", esatta: false },
+  "us-east5": { aws: "us-east-2", citta: "Ohio", esatta: true },
+  "us-central1": { aws: "us-east-2", citta: "Iowa", esatta: false },
+  "us-south1": { aws: "us-east-2", citta: "Texas", esatta: false },
+  "us-west1": { aws: "us-west-2", citta: "Oregon", esatta: true },
+  "us-west2": { aws: "us-west-1", citta: "Los Angeles", esatta: false },
+  "us-west3": { aws: "us-west-2", citta: "Salt Lake City", esatta: false },
+  "us-west4": { aws: "us-west-1", citta: "Las Vegas", esatta: false },
+  "northamerica-northeast1": { aws: "ca-central-1", citta: "Montréal", esatta: true },
+  "northamerica-northeast2": { aws: "ca-central-1", citta: "Toronto", esatta: false },
+  "southamerica-east1": { aws: "sa-east-1", citta: "San Paolo", esatta: true },
+  "europe-west1": { aws: "eu-west-3", citta: "Belgio", esatta: false },
+  "europe-west2": { aws: "eu-west-2", citta: "Londra", esatta: true },
+  "europe-west3": { aws: "eu-central-1", citta: "Francoforte", esatta: true },
+  "europe-west4": { aws: "eu-central-1", citta: "Paesi Bassi", esatta: false },
+  "europe-west6": { aws: "eu-central-2", citta: "Zurigo", esatta: true },
+  "europe-west8": { aws: "eu-south-1", citta: "Milano", esatta: true },
+  "europe-west9": { aws: "eu-west-3", citta: "Parigi", esatta: true },
+  "europe-southwest1": { aws: "eu-south-2", citta: "Madrid", esatta: false },
+  "europe-north1": { aws: "eu-north-1", citta: "Finlandia", esatta: false },
+  "europe-central2": { aws: "eu-central-1", citta: "Varsavia", esatta: false },
+  "asia-southeast1": { aws: "ap-southeast-1", citta: "Singapore", esatta: true },
+  "asia-southeast2": { aws: "ap-southeast-3", citta: "Giacarta", esatta: true },
+  "asia-northeast1": { aws: "ap-northeast-1", citta: "Tokyo", esatta: true },
+  "asia-northeast2": { aws: "ap-northeast-3", citta: "Osaka", esatta: true },
+  "asia-northeast3": { aws: "ap-northeast-2", citta: "Seul", esatta: true },
+  "asia-east1": { aws: "ap-east-1", citta: "Taiwan", esatta: false },
+  "asia-east2": { aws: "ap-east-1", citta: "Hong Kong", esatta: true },
+  "asia-south1": { aws: "ap-south-1", citta: "Mumbai", esatta: true },
+  "asia-south2": { aws: "ap-south-1", citta: "Delhi", esatta: false },
+  "australia-southeast1": { aws: "ap-southeast-2", citta: "Sydney", esatta: true },
+  "australia-southeast2": { aws: "ap-southeast-4", citta: "Melbourne", esatta: true },
+  "me-central1": { aws: "me-central-1", citta: "Doha", esatta: false },
+  "me-west1": { aws: "il-central-1", citta: "Tel Aviv", esatta: true },
+  "africa-south1": { aws: "af-south-1", citta: "Johannesburg", esatta: false },
+};
+
+// Una sola connessione per punto di prova, tenuta aperta tra una misura e l'altra.
 const agente = new https.Agent({ keepAlive: true, maxSockets: 1 });
-
-// Inizio dell'ultima risposta ricevuta (solo per il registro, in caso di problemi)
-let ultimaRisposta = null;
 
 function scaricaJson(url, salti = 3) {
   return new Promise((risolvi, rifiuta) => {
@@ -38,11 +79,8 @@ function scaricaJson(url, salti = 3) {
         res.on("data", (c) => (testo += c));
         res.on("end", () => {
           try {
-            const json = JSON.parse(testo);
-            // Teniamo l'inizio del testo originale per il registro, in caso di problemi
-            ultimaRisposta = { url, inizio: testo.slice(0, 200) };
-            risolvi(json);
-          } catch (e) {
+            risolvi(JSON.parse(testo));
+          } catch {
             rifiuta(new Error(`${url}: risposta non JSON (${testo.slice(0, 120).replace(/\s+/g, " ")})`));
           }
         });
@@ -78,52 +116,14 @@ export function regioneDaElenco(elenco, ip) {
   return migliore?.regione ?? null;
 }
 
-// Cerca il punto di test della regione in qualsiasi forma arrivi l'elenco:
-// { "us-east4": { URL, RegionName } }, un elenco di oggetti, chiavi in minuscolo...
-// Come ultima possibilità cerca qualsiasi indirizzo https che contenga il nome della regione.
-export function puntoDiTest(endpoints, regione) {
-  if (!endpoints || !regione) return null;
-  const voci = Array.isArray(endpoints)
-    ? endpoints
-    : Object.entries(endpoints).map(([k, v]) => (v && typeof v === "object" ? { chiave: k, ...v } : { chiave: k, URL: v }));
-  const campo = (o, ...nomi) => {
-    for (const n of nomi) for (const [k, v] of Object.entries(o ?? {})) if (k.toLowerCase() === n && v) return v;
-    return null;
-  };
-  const voce = voci.find((v) => v && (v.chiave === regione || campo(v, "region", "regione", "name") === regione));
-  let url = voce ? campo(voce, "url", "endpoint", "uri") : null;
-  if (!url) {
-    // ricerca profonda di un indirizzo che contenga la regione (es. https://us-east4-xxxx.a.run.app)
-    const trovati = [];
-    const visita = (x) => {
-      if (typeof x === "string") {
-        if (/^https:\/\//i.test(x) && x.toLowerCase().includes(regione.toLowerCase())) trovati.push(x);
-      } else if (x && typeof x === "object") Object.values(x).forEach(visita);
-    };
-    visita(endpoints);
-    url = trovati[0] ?? null;
-  }
-  if (!url || typeof url !== "string") return null;
-  const nome = (voce && campo(voce, "regionname", "displayname", "label")) || regione;
-  return { url: url.replace(/\/+$/, ""), nome };
-}
-
-// Breve descrizione della forma di una risposta, per il registro.
-export function formaRisposta(x) {
-  try {
-    if (x == null) return String(x);
-    if (Array.isArray(x)) return `elenco di ${x.length}, primo: ${String(JSON.stringify(x[0])).slice(0, 160)}`;
-    if (typeof x !== "object") return `${typeof x}: ${String(x).slice(0, 160)}`;
-    const chiavi = Object.keys(x);
-    if (!chiavi.length) return "oggetto vuoto";
-    return `oggetto con ${chiavi.length} chiavi (${chiavi.slice(0, 8).join(", ")}…), prima: ${String(JSON.stringify(x[chiavi[0]])).slice(0, 160)}`;
-  } catch (e) {
-    return `non descrivibile (${e.message})`;
-  }
+// Dalla regione Google al punto di prova Amazon della stessa zona.
+export function puntoDiProva(regione) {
+  const z = ZONE[regione];
+  if (!z) return null;
+  return { url: `https://dynamodb.${z.aws}.amazonaws.com/ping`, aws: z.aws, nome: z.citta, esatta: z.esatta };
 }
 
 let elencoRegioni = null; // promessa in cache
-let elencoEndpoint = null;
 
 function regioni() {
   elencoRegioni ??= scaricaJson(URL_REGIONI).catch((e) => {
@@ -133,31 +133,8 @@ function regioni() {
   return elencoRegioni;
 }
 
-// Prova gli indirizzi in ordine e usa il primo che contiene davvero dei punti di test.
-async function primoElencoValido() {
-  const errori = [];
-  for (const url of URL_GCPING) {
-    try {
-      const json = await scaricaJson(url);
-      if (json && typeof json === "object" && Object.keys(json).length > 0) return json;
-      errori.push(`${url}: elenco vuoto (${ultimaRisposta?.inizio ?? ""})`);
-    } catch (e) {
-      errori.push(e.message);
-    }
-  }
-  throw new Error(errori.join(" | "));
-}
-
-function endpoints() {
-  elencoEndpoint ??= primoElencoValido().catch((e) => {
-    elencoEndpoint = null;
-    throw e;
-  });
-  return elencoEndpoint;
-}
-
-// Restituisce { regione, nome, url } oppure null se non si riesce.
-export async function trovaDatacenter(ip) {
+// Restituisce { regione, url, aws, nome, esatta } oppure lancia un errore con il motivo.
+export async function trovaZona(ip) {
   let elenco;
   try {
     elenco = await regioni();
@@ -166,22 +143,16 @@ export async function trovaDatacenter(ip) {
   }
   const regione = regioneDaElenco(elenco, ip);
   if (!regione) throw new Error(`l'IP ${ip} non risulta tra i datacenter Google Cloud`);
-  let ep;
-  try {
-    ep = await endpoints();
-  } catch (e) {
-    throw new Error(`regione ${regione} trovata, ma l'elenco dei punti di test gcping non è scaricabile (${e.message})`);
-  }
-  const punto = puntoDiTest(ep, regione);
-  if (!punto) throw new Error(`regione ${regione} trovata, ma nessun punto di test gcping per quella regione. Risposta: ${formaRisposta(ep)}`);
+  const punto = puntoDiProva(regione);
+  if (!punto) throw new Error(`regione Google ${regione} trovata, ma non c'è un punto di prova nella stessa zona`);
   return { regione, ...punto };
 }
 
 // Tempo fino all'inizio della risposta, sulla connessione già aperta.
-export function misuraDatacenter(url) {
+export function misuraZona(url) {
   return new Promise((risolvi) => {
     const inizio = process.hrtime.bigint();
-    const req = https.get(`${url}/api/ping`, { agent: agente, timeout: 3000 }, (res) => {
+    const req = https.get(url, { agent: agente, timeout: 3000, headers: { "User-Agent": "TelemetriaSC" } }, (res) => {
       const ms = Number(process.hrtime.bigint() - inizio) / 1e6;
       res.resume();
       risolvi(res.statusCode < 500 ? Math.max(1, Math.round(ms)) : null);

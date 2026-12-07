@@ -116,8 +116,10 @@ pannello SERVER compare quale):
 
 1. **DIRETTO**: il normale `ping` di Windows.
 2. **STIMA · TCP**: tempo di risposta a una richiesta di connessione.
-3. **STIMA · DATACENTER**: dall'IP del server ricava il datacenter Google (elenco ufficiale di
-   Google) e misura il punto di test pubblico "gcping" nello stesso datacenter.
+3. **STIMA · ZONA DEL SERVER**: dall'IP del server ricava la regione Google in cui si trova
+   (elenco ufficiale di Google, es. Francoforte) e misura il tempo di risposta di un punto di prova
+   pubblico di Amazon **nella stessa città**. Alla voce VERSO compare la città; il simbolo `≈`
+   indica che non c'è un punto di prova nella stessa città e si usa quella più vicina (stima meno precisa).
 4. **SERVER NON MISURABILE**: se nient'altro funziona, il ping resta `---` e viene mostrato solo
    il tempo **fino all'ingresso nella rete Google** ("RETE FINO A GOOGLE"): utile per vedere se la
    tua connessione è stabile, ma **non** è il ping verso il server.

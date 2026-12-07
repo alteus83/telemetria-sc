@@ -4,7 +4,7 @@ import { createContext, useContext } from "react";
 export const TESTI = {
   it: {
     server: "SERVER", registro: "REGISTRO EVENTI", sistemi: "SISTEMI", armi: "ARMI", pilota: "PILOTA",
-    metodi: { icmp: "DIRETTO", tcp: "STIMA · TCP", datacenter: "STIMA · DATACENTER", rete: "SERVER NON MISURABILE" },
+    metodi: { icmp: "DIRETTO", tcp: "STIMA · TCP", zona: "STIMA · ZONA DEL SERVER", rete: "SERVER NON MISURABILE" },
     ricerca: "RICERCA…",
     msPing: "MS · PING", msStimato: "MS · STIMATO",
     persi: "PERSI", verso: "VERSO", reteGoogle: "RETE → GOOGLE", serverParola: "server",
@@ -36,7 +36,7 @@ export const TESTI = {
   },
   en: {
     server: "SERVER", registro: "EVENT LOG", sistemi: "SYSTEMS", armi: "WEAPONS", pilota: "PILOT",
-    metodi: { icmp: "DIRECT", tcp: "ESTIMATE · TCP", datacenter: "ESTIMATE · DATACENTER", rete: "SERVER NOT MEASURABLE" },
+    metodi: { icmp: "DIRECT", tcp: "ESTIMATE · TCP", zona: "ESTIMATE · SERVER AREA", rete: "SERVER NOT MEASURABLE" },
     ricerca: "SEARCHING…",
     msPing: "MS · PING", msStimato: "MS · ESTIMATED",
     persi: "LOST", verso: "TARGET", reteGoogle: "NET → GOOGLE", serverParola: "server",

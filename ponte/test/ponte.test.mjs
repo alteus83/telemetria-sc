@@ -273,14 +273,22 @@ test("Telemetria: diagnosi di una porta che non è gRPC", async () => {
 
 test("Schermata: la tela riempie sempre tutta la finestra", async () => {
   const { calcolaTela } = await import("../../src/tela.js");
-  for (const [w, h] of [[1920, 1080], [1066, 1150], [1080, 1920], [1600, 700], [2560, 1080], [800, 600], [1024, 600]]) {
+  for (const [w, h] of [[1920, 1080], [1066, 1150], [1080, 1920], [1600, 700], [2560, 1080], [800, 600], [1024, 600], [1920, 480], [1910, 480], [1280, 400], [3840, 1080]]) {
     const t = calcolaTela(w, h);
     assert.ok(Math.abs(t.larghezza * t.scala - w) < 1, `larghezza ${w}x${h}`);
     assert.ok(Math.abs(t.altezza * t.scala - h) < 2, `altezza ${w}x${h}`);
-    assert.ok(t.larghezza >= (t.verticale ? 1080 : 1920) && t.altezza >= (t.verticale ? 1900 : 1000), `minimi ${w}x${h}`);
+    const min = t.verticale ? [1080, 1900] : t.striscia ? [1920, 480] : [1920, 1000];
+    assert.ok(t.larghezza >= min[0] && t.altezza >= min[1], `minimi ${w}x${h}`);
   }
   assert.equal(calcolaTela(1920, 1080).verticale, false);
   assert.equal(calcolaTela(1080, 1920).verticale, true);
+  // schermo a barra 1920×480: striscia, a grandezza naturale
+  const barra = calcolaTela(1920, 480);
+  assert.equal(barra.striscia, true);
+  assert.equal(barra.verticale, false);
+  assert.equal(barra.scala, 1);
+  assert.equal(calcolaTela(1920, 1080).striscia, false);
+  assert.equal(calcolaTela(2560, 1080).striscia, false); // 21:9 resta orizzontale
 });
 
 test("Sonda a basso livello: riconosce HTTP/2, web, muta, chiude, parla da sola", async () => {

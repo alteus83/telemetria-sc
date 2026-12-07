@@ -55,7 +55,10 @@ telemetria; le Impostazioni si aprono così:
   essere nascosta sotto la freccetta **^**).
 
 La schermata si adatta da sola ai **monitor verticali** (più alti che larghi) con un cruscotto
-disposto in verticale.
+disposto in verticale, e agli **schermi a barra** (molto larghi e bassi, es. **1920×480**) con
+un cruscotto "a striscia" su una sola fila: server, nave con scudi e dati di volo, spie, sistemi,
+armi, pilota ed eventi. Sulla striscia non compaiono la bussola (la prua è tra i dati di volo) e
+le targhette IFCS e potenza. Basta scegliere quel monitor nelle Impostazioni.
 
 ## 3. Attivare la telemetria nel gioco
 

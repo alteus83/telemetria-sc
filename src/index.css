@@ -344,3 +344,73 @@ svg text { font-family: var(--titoli); }
 .verticale .centro-testa { padding-bottom: 4px; }
 .verticale .centro { min-height: 0; }
 .verticale .centro-piede { padding-top: 0; }
+
+/* ---------- schermo a barra (1920×480): striscia ----------
+   Stessi pannelli, su una sola fila. Restano fuori la bussola (la prua è tra i dati
+   di volo) e le targhette IFCS/potenza, che non ci starebbero. */
+.striscia { padding: 6px 12px 8px; }
+.striscia .testata { grid-template-columns: 1fr auto; height: 34px; }
+.striscia .testata::after { display: none; }
+.striscia .testata .bussola { display: none; }
+.striscia .logo { font-size: 18px; }
+.striscia .distintivo { font-size: 11px; padding: 2px 9px; }
+.striscia .testata-dx { gap: 16px; font-size: 11px; }
+.striscia .orologio { font-size: 20px; }
+.striscia .pulsante-impostazioni { padding: 3px 8px; }
+.striscia .pulsante-impostazioni svg { width: 16px; height: 16px; }
+/* l'avviso sta sopra la testata, al centro, per non rubare altezza */
+.striscia .avviso { position: absolute; top: 6px; left: 50%; transform: translateX(-50%); width: 820px; font-size: 13px; padding: 5px 14px; z-index: 5; }
+
+.striscia .cruscotto {
+  margin-top: 8px; gap: 12px;
+  grid-template-columns: 340px minmax(0, 1fr) 380px 330px;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas: "server centro sistemi pilota" "server centro armi eventi";
+}
+.striscia .colonna { display: contents; }
+.striscia .c-server { grid-area: server; }
+.striscia .centro { grid-area: centro; }
+.striscia .c-sistemi { grid-area: sistemi; }
+.striscia .c-armi { grid-area: armi; }
+.striscia .c-pilota { grid-area: pilota; }
+.striscia .c-eventi { grid-area: eventi; }
+.striscia .registro { font-size: 13px; }
+.striscia .registro li { padding: 2px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.striscia .c-pilota { flex: none; }
+.striscia .cornice { padding: 10px 14px 10px; }
+.striscia .cornice-titolo { margin-bottom: 4px; }
+
+/* server: quadrante più piccolo, solo regione, connessione e shard */
+.striscia .ping-zona { margin: -4px 0 4px; gap: 10px; }
+.striscia .c-server .quadrante { width: 160px; height: 160px; }
+.striscia .grafico { height: 52px; }
+.striscia .dato { font-size: 15px; padding: 2px 0; }
+
+/* centro: nome nave e stati, poi altitudine · nave con scudi · dati di volo, spie sotto */
+.striscia .centro-testa { padding: 0 4px 2px; }
+.striscia .nave-nome { font-size: 24px; }
+.striscia .nave-sotto { font-size: 12px; }
+.striscia .nave-stati { max-width: none; flex-wrap: nowrap; }
+.striscia .targhetta { font-size: 11px; padding: 3px 8px; }
+.striscia .centro-corpo { grid-template-columns: 100px minmax(0, 1fr) 200px; column-gap: 8px; }
+.striscia .nave-scudi { min-height: 0; }
+.striscia .nastro svg { width: 100px; }
+.striscia .nastro-etichetta { font-size: 10px; }
+.striscia .mini-quadrante .quadrante { width: 112px; height: 112px; }
+.striscia .centro-destra { display: grid; grid-template-columns: 1fr 1fr; column-gap: 10px; align-content: center; }
+.striscia .centro-destra .mini-quadrante { grid-column: 1 / -1; justify-self: center; }
+.striscia .centro-destra .dato { font-size: 11px; margin-top: 4px; }
+.striscia .centro-destra .dato b { font-size: 17px; }
+.striscia .centro-piede { padding-top: 2px; gap: 0; }
+.striscia .centro-piede .targhette { display: none; }
+.striscia .esagono { width: 62px; height: 54px; }
+.striscia .nd-sotto { margin-top: 0; }
+
+/* destra: sistemi e armi uno sopra l'altro, pilota accanto */
+.striscia .anello svg { width: 92px; height: 92px; }
+.striscia .segmenti { margin-top: 4px; }
+.striscia .armi-pronte { margin-bottom: 6px; }
+.striscia .contatore { padding: 4px 0; }
+.striscia .contatore b { font-size: 24px; }
+.striscia .c-pilota .anello svg { width: 84px; height: 84px; }
+.striscia .battito { height: 84px; }

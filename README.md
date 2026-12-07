@@ -47,7 +47,9 @@ it in Settings → **Language**.
 
 Opening the app shows only the telemetry display. To open Settings: the **⚙ F2** button at the top right of the display (or the **F2** key), or
 right-click the icon next to the clock (on Windows 11 it may be hidden under the **^** arrow).
-The display adapts by itself to **portrait monitors** with a vertical cockpit layout.
+The display adapts by itself to **portrait monitors** with a vertical cockpit layout, and to
+**bar displays** (very wide and short, e.g. **1920×480**) with a single-row "strip" layout
+(no compass and no IFCS/power tags there). Just pick that monitor in Settings.
 
 After pressing **Enable telemetry in game**, fully close the RSI Launcher (also from the icon next to
 the clock) and restart the game. Data arrives **only when your character is in the game**.

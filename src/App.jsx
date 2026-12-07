@@ -142,7 +142,7 @@ function TitoloNd({ nd }) {
   return nd ? <span className="nd-riga">{T.nonFornito}</span> : null;
 }
 
-function Centro({ nave, nonForniti }) {
+function Centro({ nave, nonForniti, striscia = false }) {
   const T = useT();
   const nd = useNd(nonForniti);
   const tr = useTr();
@@ -165,7 +165,7 @@ function Centro({ nave, nonForniti }) {
       </div>
 
       <div className="centro-corpo">
-        <NastroVerticale valore={nd("altitudine") ? null : v?.altitudine ?? null} passo={altPasso(v?.altitudine)} etichetta={T.altitudine} formato={distanzaBreve} />
+        <NastroVerticale altezza={striscia ? 250 : 420} valore={nd("altitudine") ? null : v?.altitudine ?? null} passo={altPasso(v?.altitudine)} etichetta={T.altitudine} formato={distanzaBreve} />
         <NaveScudi nave={nave} massimoVelocita={massimo} ndScudi={nd("scudi")} />
         <div className="centro-destra">
           <div className="mini-quadrante">
@@ -280,7 +280,7 @@ function Personaggio({ p, nonForniti }) {
 
 export default function App() {
   const { dati, collegato } = usePonte();
-  const { scala, verticale, larghezza, altezza } = useScala();
+  const { scala, verticale, striscia, larghezza, altezza } = useScala();
   // F2 = Impostazioni (solo dentro l'app per Windows)
   useEffect(() => {
     if (!window.telemetriaApp) return;
@@ -310,7 +310,7 @@ export default function App() {
     <ContestoLingua.Provider value={T}>
       <div className="schermo">
         <div
-          className={`scena ${verticale ? "verticale" : ""}`}
+          className={`scena ${verticale ? "verticale" : ""} ${striscia ? "striscia" : ""}`}
           style={{ width: larghezza, height: altezza, transform: `translate(-50%, -50%) scale(${scala})` }}
         >
           <header className="testata">
@@ -349,7 +349,7 @@ export default function App() {
               {dati && <Server server={dati.server} ping={dati.ping} lingua={lingua} />}
               {dati && <Eventi eventi={dati.eventi} />}
             </div>
-            <Centro nave={nave} nonForniti={dati?.nonForniti} />
+            <Centro nave={nave} nonForniti={dati?.nonForniti} striscia={striscia} />
             <div className="colonna">
               <Sistemi nave={nave} nonForniti={dati?.nonForniti} />
               <Armi armi={dati?.armi ?? null} nonForniti={dati?.nonForniti} />

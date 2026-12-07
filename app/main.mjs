@@ -28,7 +28,8 @@ const ARG_NASCOSTA = "--nascosta"; // usato quando parte con Windows
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
-  app.on("second-instance", () => apriImpostazioni());
+  // Riaperta dal menu Start mentre è già attiva: mostriamo la schermata della telemetria.
+  app.on("second-instance", () => apriSchermata());
   app.whenReady().then(avvio).catch((e) => {
     dialog.showErrorBox("Telemetria SC", testi(linguaEffettiva("AUTO", app.getLocale())).erroreAvvio(e?.stack ?? e));
     app.exit(1);
@@ -117,6 +118,7 @@ async function avvio() {
     testi: T,
   });
 
+  let giocoEraAperto = false;
   gioco = avviaControlloGioco(3000, (aperto, info) => {
     scrivi(aperto ? "Star Citizen aperto" : aperto === false ? "Star Citizen chiuso" : "Stato del gioco sconosciuto");
     if (aperto && info) {
@@ -127,16 +129,23 @@ async function avvio() {
       cercaCanaleDalLog();
     }
     aggiornaTray();
+    const eraAperto = giocoEraAperto;
+    giocoEraAperto = aperto === true;
     if (!imp.aperturaAutomatica) return;
     if (aperto) {
       apriSchermata();
       // Il gioco è partito: le Impostazioni non servono più (si riaprono con F2 o ⚙).
       finestraImpostazioni?.close();
-    } else if (aperto === false) chiudiSchermata();
+    } else if (aperto === false && eraAperto) {
+      // Chiudiamo la schermata solo quando il gioco viene CHIUSO, non se era già chiuso
+      // all'avvio dell'app (altrimenti sparirebbe la schermata appena aperta a mano).
+      chiudiSchermata();
+    }
   }, (porte) => scrivi(`Porte in ascolto del gioco: ${porte.join(", ") || "nessuna"}`));
 
-  // Aperta a mano (non all'accensione del PC): mostriamo le impostazioni.
-  if (!process.argv.includes(ARG_NASCOSTA)) apriImpostazioni();
+  // Aperta a mano (non all'accensione del PC): mostriamo solo la schermata della telemetria.
+  // Le Impostazioni si aprono quando servono: dall'icona vicino all'orologio, F2 o ⚙.
+  if (!process.argv.includes(ARG_NASCOSTA)) apriSchermata();
 }
 
 // Riserva: per circa 2 minuti dall'avvio del gioco guarda quale Game.log viene aggiornato.

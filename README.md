@@ -27,7 +27,8 @@ exposes and the `Game.log` file the game writes.
 2. Download **`TelemetriaSC-Setup-x.y.z.exe`** and open it.
 3. Windows will show **"Windows protected your PC"** because the app is not digitally signed:
    click **More info → Run anyway**.
-4. Follow the setup. At the end the **Settings** window opens.
+4. Follow the setup. At the end the **telemetry display** opens; **Settings** open from the icon
+   next to the clock (right-click → **Settings…**).
 
 Windows 10/11 64-bit only. The app follows the Windows language (Italian or English); you can change
 it in Settings → **Language**.
@@ -44,7 +45,7 @@ it in Settings → **Language**.
 | **Monitor** / **Full screen** | Where to show the display. On the display: **F11** full screen, **Esc** exits |
 | **Language** | AUTOMATIC / ITALIANO / ENGLISH |
 
-To reopen Settings: the **⚙ F2** button at the top right of the display (or the **F2** key), or
+Opening the app shows only the telemetry display. To open Settings: the **⚙ F2** button at the top right of the display (or the **F2** key), or
 right-click the icon next to the clock (on Windows 11 it may be hidden under the **^** arrow).
 The display adapts by itself to **portrait monitors** with a vertical cockpit layout.
 

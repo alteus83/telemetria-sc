@@ -30,7 +30,8 @@ stesso offre e il file `Game.log` che il gioco scrive.
 2. Scarica **`TelemetriaSC-Setup-x.y.z.exe`**.
 3. Aprilo. Windows mostrerà **"PC protetto da Windows"** perché l'app non è firmata
    digitalmente: clicca **Ulteriori informazioni → Esegui comunque**.
-4. Segui l'installazione. Alla fine si apre la finestra **Impostazioni**.
+4. Segui l'installazione. Alla fine si apre la **schermata della telemetria**; le
+   **Impostazioni** si aprono dall'icona vicino all'orologio (tasto destro → **Impostazioni…**).
 
 Non serve installare nient'altro (niente Node.js, niente comandi).
 
@@ -47,11 +48,11 @@ Non serve installare nient'altro (niente Node.js, niente comandi).
 | **Schermo intero** | Nella schermata: **F11** attiva/disattiva, **Esc** esce dallo schermo intero |
 | **Lingua** | AUTOMATICA (quella di Windows), ITALIANO o ENGLISH: vale per schermata, Impostazioni e menu |
 
-Le impostazioni si salvano subito. Per riaprirle:
+Le impostazioni si salvano subito. Quando apri l'app compare solo la schermata della
+telemetria; le Impostazioni si aprono così:
 - sulla schermata, pulsante **⚙ F2** in alto a destra (oppure il tasto **F2**);
 - tasto destro sull'icona vicino all'orologio → **Impostazioni…** (su Windows 11 l'icona può
-  essere nascosta sotto la freccetta **^**);
-- oppure riapri l'app dal menu Start.
+  essere nascosta sotto la freccetta **^**).
 
 La schermata si adatta da sola ai **monitor verticali** (più alti che larghi) con un cruscotto
 disposto in verticale.

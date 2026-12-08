@@ -9,7 +9,7 @@ Un'app per Windows che mostra in tempo reale, su un secondo monitor:
 - **Volo**: velocità, velocità verticale, G, altitudine, prua
 - **Sistemi**: scudi (anche per lato), scafo, idrogeno, quantum, boost
 - **Spie**, **IFCS e potenza**, **armi e contromisure**
-- **Personaggio**: salute, ossigeno, battito, aUEC
+- **Personaggio**: salute, ossigeno, battito, fame, sete, temperatura esterna, radiazioni, gravità, aUEC
 - **Eventi**: ingresso nell'universo, cambio shard, morti, ecc.
 
 L'app resta come **icona vicino all'orologio**: quando avvii Star Citizen apre da sola la

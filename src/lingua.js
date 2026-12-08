@@ -18,6 +18,7 @@ export const TESTI = {
     boostAttivo: "BOOST ATTIVO", idrogeno: "IDROGENO", quantum: "QUANTUM", scudi: "SCUDI", boost: "BOOST",
     gimbal: "GIMBAL BLOCCATI", pronte: "PRONTE", nessunDato: "NESSUN DATO", nd: "N/D", nonFornito: "NON FORNITO DAL GIOCO", decoy: "DECOY", noise: "NOISE", preset: "PRESET",
     ariaOk: "ARIA OK", noAria: "NO ARIA", salute: "SALUTE", ossigeno: "OSSIGENO", posizione: "POSIZIONE",
+    fame: "FAME", sete: "SETE", temperatura: "TEMP. ESTERNA", radiazioni: "RADIAZIONI", gravita: "GRAVITÀ",
     gioco: "GIOCO", log: "LOG", telem: "TELEM", apriImpostazioni: "Apri le Impostazioni (F2)",
     avvisi: {
       collegamento: "Collegamento interrotto con il motore della telemetria",
@@ -50,6 +51,7 @@ export const TESTI = {
     boostAttivo: "BOOST ACTIVE", idrogeno: "HYDROGEN", quantum: "QUANTUM", scudi: "SHIELDS", boost: "BOOST",
     gimbal: "GIMBALS LOCKED", pronte: "READY", nessunDato: "NO DATA", nd: "N/A", nonFornito: "NOT PROVIDED BY THE GAME", decoy: "DECOY", noise: "NOISE", preset: "PRESET",
     ariaOk: "AIR OK", noAria: "NO AIR", salute: "HEALTH", ossigeno: "OXYGEN", posizione: "POSITION",
+    fame: "HUNGER", sete: "THIRST", temperatura: "OUTSIDE TEMP.", radiazioni: "RADIATION", gravita: "GRAVITY",
     gioco: "GAME", log: "LOG", telem: "TELEM", apriImpostazioni: "Open Settings (F2)",
     avvisi: {
       collegamento: "Connection to the telemetry engine lost",

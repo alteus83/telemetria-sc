@@ -268,7 +268,13 @@ function Personaggio({ p, nonForniti }) {
         <Anello rapporto={p?.ossigeno?.rapporto} etichetta={T.ossigeno} dimensione={84} nd={nd("ossigeno")} />
         <Battito bpm={nd("battito") ? null : p?.battito ?? null} />
       </div>
-      <div className="dati-colonna">
+      {/* fame e sete: barre come quella del boost (N/D se il gioco non le manda) */}
+      <Segmenti rapporto={p?.fame?.rapporto} etichetta={T.fame} nd={nd("fame")} />
+      <Segmenti rapporto={p?.sete?.rapporto} etichetta={T.sete} nd={nd("sete")} />
+      <div className="dati-colonna pilota-dati">
+        <Dato etichetta={T.temperatura} valore={p?.temperaturaEsterna == null ? null : `${numero(p.temperaturaEsterna, 1)} °C`} nd={nd("temperatura")} />
+        <Dato etichetta={T.radiazioni} valore={p?.radiazioni == null ? null : numero(p.radiazioni, 2)} />
+        <Dato etichetta={T.gravita} valore={p?.gravita == null ? null : `${numero(p.gravita, 2)} g`} />
         <Dato etichetta={T.posizione} valore={p ? `${tr(p.posizione)}${p.ruolo ? ` · ${tr(p.ruolo)}` : ""}` : null} nd={nd("posizione")} />
         <Dato etichetta="aUEC" valore={p?.auec == null ? null : numero(p.auec)} nd={nd("auec")} />
       </div>

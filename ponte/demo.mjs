@@ -90,8 +90,8 @@ export function avviaDemo({ onDati, onEvento, parziale = process.argv.includes("
       personaggio: {
         salute: { attuale: 100, massimo: 100, rapporto: 1 },
         ossigeno: { attuale: 100, massimo: 100, rapporto: 1 },
-        fame: null,
-        sete: null,
+        fame: { attuale: 72, massimo: 100, rapporto: 0.72 },
+        sete: { attuale: 55, massimo: 100, rapporto: 0.55 },
         battito: 58 + Math.round(Math.sin(t) * 3),
         gravita: 0,
         aria: true,

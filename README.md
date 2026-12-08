@@ -8,7 +8,7 @@ A Windows app that shows live Star Citizen data on a second monitor, as a hologr
 - **Ship**: model, SCM/NAV mode, gear, lights, shields per side around the ship, speed dial, altitude tape, G meter, heading tape
 - **Systems**: hydrogen, quantum, boost, warning lights, IFCS and power
 - **Weapons**: weapons ready, decoys, noise, preset
-- **Pilot**: health, oxygen, heart rate, aUEC
+- **Pilot**: health, oxygen, heart rate, hunger, thirst, outside temperature, radiation, gravity, aUEC
 - **Event log**
 
 The app sits as an **icon next to the clock**: when you start Star Citizen it opens the display on the

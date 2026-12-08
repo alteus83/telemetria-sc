@@ -319,6 +319,22 @@ svg text { font-family: var(--titoli); }
 .battito-valore { font-family: var(--titoli); font-size: 30px; font-weight: 700; color: #fff; position: relative; margin-top: auto; }
 .battito-unita { font-family: var(--titoli); font-size: 11px; color: var(--tenue); letter-spacing: 0.14em; position: relative; }
 
+/* ---------- monitor orizzontale (PC): spie e targhette più grandi ---------- */
+.scena:not(.verticale):not(.striscia) .esagono { width: 106px; height: 92px; }
+.scena:not(.verticale):not(.striscia) .esagono text { font-size: 17px; }
+.scena:not(.verticale):not(.striscia) .centro-piede .targhetta { font-size: 15px; padding: 6px 12px; }
+/* pilota: elementi più grandi e distribuiti su tutta l'altezza del riquadro */
+.scena:not(.verticale):not(.striscia) .c-pilota { display: flex; flex-direction: column; }
+.scena:not(.verticale):not(.striscia) .c-pilota .cornice-corpo { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; }
+.scena:not(.verticale):not(.striscia) .c-pilota .anello svg { width: 112px; height: 112px; }
+.scena:not(.verticale):not(.striscia) .c-pilota .battito { height: 112px; }
+.scena:not(.verticale):not(.striscia) .c-pilota .segmenti-fila { height: 20px; }
+.scena:not(.verticale):not(.striscia) .c-pilota .dato { padding: 5px 0; }
+.scena:not(.verticale):not(.striscia) .targhette-titolo { font-size: 13px; }
+.scena:not(.verticale):not(.striscia) .centro-piede { gap: 12px; }
+.c-pilota .segmenti { margin-top: 4px; }
+.pilota-dati { margin-top: 8px; }
+
 /* ---------- monitor verticale (1080×1920) ---------- */
 
 .verticale .testata { grid-template-columns: 1fr auto; grid-template-rows: 60px 60px; height: auto; row-gap: 4px; }
@@ -415,3 +431,7 @@ svg text { font-family: var(--titoli); }
 .striscia .contatore b { font-size: 24px; }
 .striscia .c-pilota .anello svg { width: 84px; height: 84px; }
 .striscia .battito { height: 84px; }
+/* sulla striscia non c'è altezza per fame, sete, temperatura, radiazioni e gravità */
+.striscia .c-pilota .segmenti,
+.striscia .pilota-dati .dato:nth-child(-n + 3) { display: none; }
+.striscia .pilota-dati { margin-top: 0; }

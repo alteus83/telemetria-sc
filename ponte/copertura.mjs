@@ -6,8 +6,9 @@
 // presenti) non è MAI arrivato un valore sensato, lo dichiariamo "non fornito dal gioco"
 // e lo schermo mostra N/D invece di un valore falso.
 //
-// Non controlliamo velocità, velocità verticale, altitudine radar e prua: lì lo 0 è un
-// valore normale (nave ferma o atterrata) e non si può distinguere da "non fornito".
+// Non controlliamo velocità, velocità verticale, altitudine radar, prua, radiazioni e
+// gravità: lì lo 0 è un valore normale (nave ferma o atterrata, nello spazio) e non si
+// può distinguere da "non fornito".
 
 const positivo = (v) => typeof v === "number" && v > 0;
 const presente = (v) => v != null;
@@ -31,6 +32,9 @@ export const VOCI = {
   ossigeno: ["personaggio", (d) => presente(d.personaggio.ossigeno)],
   battito: ["personaggio", (d) => positivo(d.personaggio.battito)],
   auec: ["personaggio", (d) => positivo(d.personaggio.auec)],
+  fame: ["personaggio", (d) => presente(d.personaggio.fame)],
+  sete: ["personaggio", (d) => presente(d.personaggio.sete)],
+  temperatura: ["personaggio", (d) => d.personaggio.temperaturaEsterna != null && d.personaggio.temperaturaEsterna !== 0],
   posizione: ["personaggio", (d) => presente(d.personaggio.posizione)],
 };
 

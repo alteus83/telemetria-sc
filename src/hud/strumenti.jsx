@@ -1,6 +1,8 @@
 // Strumenti di bordo disegnati in SVG: quadranti, anello scudi, bussola, altimetro...
 // Design originale ispirato agli schermi di bordo delle navi spaziali.
 
+import { sagomaPer } from "./sagome.js";
+
 export const trattino = "—";
 
 // Formato dei numeri (virgola o punto per i decimali) secondo la lingua scelta.
@@ -159,10 +161,9 @@ export function Segmenti({ rapporto, etichetta, quanti = 20, nd = null }) {
 // ---------------------------------------------------------------------------
 // Nave al centro con l'anello degli scudi (4 lati) e il tachimetro esterno
 // ---------------------------------------------------------------------------
-const SAGOMA =
-  "M0,-118 L14,-70 L24,-30 L78,22 L84,52 L34,44 L24,78 L10,70 L0,84 L-10,70 L-24,78 L-34,44 L-84,52 L-78,22 L-24,-30 L-14,-70 Z";
-
 export function NaveScudi({ nave, massimoVelocita, ndScudi = null }) {
+  // sagoma stilizzata secondo la categoria della nave (vedi sagome.js e ponte/navi.mjs)
+  const sagoma = sagomaPer(nave?.categoria);
   const D = 600;
   const c = D / 2;
   const facce = nave?.sistemi?.facceScudi ?? [];
@@ -233,8 +234,8 @@ export function NaveScudi({ nave, massimoVelocita, ndScudi = null }) {
 
       {/* sagoma della nave */}
       <g transform={`translate(${c} ${c - 4}) scale(0.82)`}>
-        <path d={SAGOMA} className={`sagoma ${nave ? "" : "spenta"}`} />
-        <path d="M0,-90 L0,60 M-50,32 L50,32" className="sagoma-linee" />
+        <path d={sagoma.corpo} className={`sagoma ${nave ? "" : "spenta"}`} />
+        <path d={sagoma.linee} className="sagoma-linee" />
       </g>
 
       {/* velocità in basso, nella fessura del tachimetro */}

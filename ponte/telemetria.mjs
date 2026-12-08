@@ -8,6 +8,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import grpc from "@grpc/grpc-js";
 import protoLoader from "@grpc/proto-loader";
+import { identificaNave } from "./navi.mjs";
 
 const cartella = path.dirname(fileURLToPath(import.meta.url));
 const NON_VALIDO = 1e30; // il gioco usa 3.4e38 per "valore non disponibile"
@@ -199,9 +200,12 @@ function normalizzaNave(v) {
   // non "tutto spento"
   const spie = s.annunciators;
   const pot = s.power;
+  // Nome leggibile, costruttore e categoria (per la sagoma) dal nome tecnico del gioco
+  const id = identificaNave(s);
   return {
-    nome: s.name || s.class_name || "Sconosciuta",
-    produttore: s.manufacturer || null,
+    nome: id.nome,
+    produttore: id.produttore,
+    categoria: id.categoria,
     tipo: ultimaParte(s.type),
     luci: !!s.lights_enabled,
     scafo: valido(s.health),

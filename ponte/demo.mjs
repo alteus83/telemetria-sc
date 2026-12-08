@@ -47,8 +47,10 @@ export function avviaDemo({ onDati, onEvento, parziale = process.argv.includes("
     const invia = parziale ? (d) => onDati(togliDati(d)) : onDati;
     invia({
       nave: {
-        nome: "Gladius",
-        produttore: "Aegis Dynamics",
+        // NOME_DEMO / PROD_DEMO / CAT_DEMO: per provare altre navi e sagome nella demo
+        nome: process.env.NOME_DEMO ?? "Gladius",
+        produttore: process.env.PROD_DEMO ?? "Aegis Dynamics",
+        categoria: process.env.CAT_DEMO ?? "caccia",
         tipo: "SPACESHIP",
         luci: Math.sin(t / 10) > 0,
         scafo: 0.92,

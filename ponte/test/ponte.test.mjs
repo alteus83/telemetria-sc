@@ -383,3 +383,25 @@ test("Telemetria: scrive nel registro quando il gioco chiude il flusso senza dat
   srv.forceShutdown();
   assert.ok(righe.some((t) => t.includes("SENZA mandare dati")), righe.join("\n"));
 });
+
+test("Navi: nome leggibile, costruttore e categoria dal nome tecnico", async () => {
+  const { identificaNave, CATEGORIE } = await import("../navi.mjs");
+  assert.deepEqual(identificaNave({ class_name: "MRAI_GUARDIAN_976420101532" }), { nome: "GUARDIAN", produttore: "Mirai", categoria: "pesante" });
+  assert.deepEqual(identificaNave({ name: "ANVL_Hornet_F7C_Mk2" }), { nome: "Hornet F7C Mk2", produttore: "Anvil Aerospace", categoria: "caccia" });
+  assert.equal(identificaNave({ class_name: "DRAK_Cutlass_Black_123456789" }).nome, "Cutlass Black");
+  assert.equal(identificaNave({ class_name: "RSI_Aurora_MR" }).categoria, "piccola");
+  assert.equal(identificaNave({ class_name: "AEGS_Idris_P" }).categoria, "grande");
+  assert.equal(identificaNave({ class_name: "MISC_Freelancer_MAX" }).categoria, "media");
+  assert.equal(identificaNave({ class_name: "DRAK_Dragonfly_Yellow" }).categoria, "moto");
+  assert.equal(identificaNave({ class_name: "TMBL_Cyclone" }).categoria, "terra");
+  // nome sconosciuto: si usa il tipo di veicolo del gioco
+  assert.equal(identificaNave({ class_name: "XXXX_Nuova", type: "VEHICLE_TYPE_GROUND" }).categoria, "terra");
+  assert.equal(identificaNave({ class_name: "Prototipo" }).categoria, "caccia");
+  // il costruttore mandato dal gioco ha la precedenza sulla sigla
+  assert.equal(identificaNave({ class_name: "MRAI_Guardian", manufacturer: "Mirai Corp" }).produttore, "Mirai Corp");
+  assert.equal(identificaNave({}).nome, "Sconosciuta");
+  // ogni categoria ha la sua sagoma
+  const { SAGOME } = await import("../../src/hud/sagome.js");
+  for (const [c] of CATEGORIE) assert.ok(SAGOME[c]?.corpo, `sagoma ${c}`);
+  assert.ok(SAGOME.caccia.corpo);
+});

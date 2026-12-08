@@ -47,6 +47,10 @@ it in Settings → **Language**.
 
 Opening the app shows only the telemetry display. To open Settings: the **⚙ F2** button at the top right of the display (or the **F2** key), or
 right-click the icon next to the clock (on Windows 11 it may be hidden under the **^** arrow).
+The centre of the display shows an original **stylized silhouette** chosen by ship category
+(fighter, heavy fighter, small, medium, large, ground vehicle, bike), and the technical ship name
+sent by the game (e.g. `MRAI_GUARDIAN_9764…`) is shown as a readable name (**GUARDIAN**, **Mirai**).
+
 The display adapts by itself to **portrait monitors** with a vertical cockpit layout, and to
 **bar displays** (very wide and short, e.g. **1920×480**) with a single-row "strip" layout
 (no compass and no IFCS/power tags there). Just pick that monitor in Settings.

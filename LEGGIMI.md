@@ -54,6 +54,11 @@ telemetria; le Impostazioni si aprono così:
 - tasto destro sull'icona vicino all'orologio → **Impostazioni…** (su Windows 11 l'icona può
   essere nascosta sotto la freccetta **^**).
 
+Al centro del cruscotto c'è una **sagoma stilizzata** della nave, scelta in base al tipo di nave
+(caccia, caccia pesante, piccola, media, grande, mezzo di terra, moto): sono disegni originali
+dell'app, non immagini ufficiali. Il nome tecnico mandato dal gioco (es. `MRAI_GUARDIAN_9764…`)
+diventa un nome leggibile (**GUARDIAN**, costruttore **Mirai**).
+
 La schermata si adatta da sola ai **monitor verticali** (più alti che larghi) con un cruscotto
 disposto in verticale, e agli **schermi a barra** (molto larghi e bassi, es. **1920×480**) con
 un cruscotto "a striscia" su una sola fila: server, nave con scudi e dati di volo, spie, sistemi,

@@ -226,7 +226,8 @@ svg text { font-family: var(--titoli); }
 /* ---------- centro ---------- */
 .centro { display: flex; flex-direction: column; min-height: 0; }
 .centro-testa { display: flex; justify-content: space-between; align-items: flex-end; padding: 0 6px 6px; border-bottom: 1px solid rgba(79, 216, 255, 0.18); }
-.nave-nome { font-family: var(--titoli); font-weight: 700; font-size: 38px; letter-spacing: 0.1em; color: #fff; text-shadow: 0 0 16px rgba(79, 216, 255, 0.7); text-transform: uppercase; }
+.centro-testa > div:first-child { flex: 1; min-width: 0; margin-right: 12px; }
+.nave-nome { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: var(--titoli); font-weight: 700; font-size: 38px; letter-spacing: 0.1em; color: #fff; text-shadow: 0 0 16px rgba(79, 216, 255, 0.7); text-transform: uppercase; }
 .nave-sotto { color: var(--tenue); font-size: 17px; letter-spacing: 0.1em; text-transform: uppercase; }
 .nave-stati { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; max-width: 460px; }
 

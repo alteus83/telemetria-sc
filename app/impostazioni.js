@@ -13,6 +13,11 @@ const TESTI = {
     gioco: "GIOCO", versioneGioco: "Versione del gioco", automatica: "AUTOMATICA", sfoglia: "Sfoglia…",
     telemetria: "TELEMETRIA DEL GIOCO", variabile: "Variabile di Windows", fileCfg: "File user.cfg",
     ultimoAvvio: "Ultimo avvio del gioco", ricevuti: "Dati ricevuti ora", attiva: "ATTIVA TELEMETRIA NEL GIOCO",
+    passphraseStato: "Passphrase", passphraseEtichetta: "Passphrase della telemetria (dalla 5.0)",
+    passphraseInfo: "Nel gioco: Opzioni → FOIP → Game Telemetry Passphrase (selezionala per copiarla), poi incollala qui con Ctrl+V. Si salva da sola.",
+    mostra: "Mostra", nascondi: "Nascondi",
+    ppRifiutata: "✗ rifiutata o mancante: incollala qui sotto", ppAccettata: "✓ accettata", ppImpostata: "impostata",
+    ppVuota: "non impostata (serve dalla 5.0)",
     schermata: "SCHERMATA", monitor: "Monitor della schermata", schermoIntero: "Schermo intero",
     schermoInteroInfo: "Nella schermata: F11 attiva o disattiva, Esc esce dallo schermo intero.",
     lingua: "LINGUA",
@@ -50,6 +55,11 @@ const TESTI = {
     gioco: "GAME", versioneGioco: "Game version", automatica: "AUTOMATIC", sfoglia: "Browse…",
     telemetria: "GAME TELEMETRY", variabile: "Windows variable", fileCfg: "user.cfg file",
     ultimoAvvio: "Last game start", ricevuti: "Data received now", attiva: "ENABLE TELEMETRY IN GAME",
+    passphraseStato: "Passphrase", passphraseEtichetta: "Telemetry passphrase (from 5.0)",
+    passphraseInfo: "In game: Options → FOIP → Game Telemetry Passphrase (select it to copy it), then paste it here with Ctrl+V. It is saved automatically.",
+    mostra: "Show", nascondi: "Hide",
+    ppRifiutata: "✗ refused or missing: paste it below", ppAccettata: "✓ accepted", ppImpostata: "set",
+    ppVuota: "not set (needed from 5.0)",
     schermata: "DISPLAY", monitor: "Display monitor", schermoIntero: "Full screen",
     schermoInteroInfo: "On the display: F11 toggles full screen, Esc exits full screen.",
     lingua: "LANGUAGE",
@@ -116,6 +126,17 @@ function mostraStato(d) {
   segno($("tUserCfg"), t.userCfg, T.pronto, T.daPreparare);
   segno($("tLog"), t.portaNelLog != null ? true : null, T.attivaPorta(t.portaNelLog), "", T.nonAttiva);
   segno($("tRicevuta"), t.ricevuta, T.si, T.no);
+  const pp = $("tPassphrase");
+  if (t.passphraseRifiutata) {
+    pp.className = "no";
+    pp.textContent = T.ppRifiutata;
+  } else if (imp.passphrase) {
+    pp.className = t.ricevuta ? "ok" : "neutro";
+    pp.textContent = t.ricevuta ? T.ppAccettata : T.ppImpostata;
+  } else {
+    pp.className = "neutro";
+    pp.textContent = T.ppVuota;
+  }
 
   const a = d.aggiornamento ?? {};
   $("aVersione").textContent = d.versioneApp;
@@ -157,6 +178,8 @@ function mostra(d) {
   $("schermoIntero").checked = !!imp.schermoIntero;
   for (const r of document.querySelectorAll('input[name="canale"]')) r.checked = r.value === imp.canale;
   for (const r of document.querySelectorAll('input[name="lingua"]')) r.checked = r.value === (imp.lingua ?? "AUTO");
+  // Non riscriviamo il campo mentre lo si sta modificando
+  if (document.activeElement !== $("passphrase")) $("passphrase").value = imp.passphrase ?? "";
 
   const sel = $("monitor");
   sel.innerHTML = "";
@@ -184,6 +207,18 @@ for (const r of document.querySelectorAll('input[name="lingua"]')) {
   r.addEventListener("change", (e) => salva({ lingua: e.target.value }));
 }
 $("monitor").addEventListener("change", (e) => salva({ monitorId: Number(e.target.value) }));
+// Passphrase: si salva quando si esce dal campo o si preme Invio (e subito dopo un incolla)
+const salvaPassphrase = () => salva({ passphrase: $("passphrase").value.trim() });
+$("passphrase").addEventListener("change", salvaPassphrase);
+$("passphrase").addEventListener("paste", () => setTimeout(salvaPassphrase, 0));
+$("passphrase").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") salvaPassphrase();
+});
+$("mostraPassphrase").addEventListener("click", () => {
+  const campo = $("passphrase");
+  campo.type = campo.type === "password" ? "text" : "password";
+  $("mostraPassphrase").textContent = campo.type === "password" ? T.mostra : T.nascondi;
+});
 $("sfoglia").addEventListener("click", async () => {
   const scelta = await api.sfoglia();
   if (scelta) salva({ cartellaGioco: scelta });

@@ -43,6 +43,7 @@ it in Settings → **Language**.
 | **Game folder** | The one containing `LIVE` and `PTU`. Found automatically; otherwise **Browse…** |
 | **Enable telemetry in game** | Sets the Windows variable and the `user.cfg` lines (with a backup copy) |
 | **Monitor** / **Full screen** | Where to show the display. On the display: **F11** full screen, **Esc** exits |
+| **Telemetry passphrase** | Game 5.0 / PTU only: the same passphrase you set in the game's telemetry options. Never written to the log |
 | **Language** | AUTOMATIC / ITALIANO / ENGLISH |
 
 Opening the app shows only the telemetry display. To open Settings: the **⚙ F2** button at the top right of the display (or the **F2** key), or
@@ -57,6 +58,12 @@ The display adapts by itself to **portrait monitors** with a vertical cockpit la
 
 After pressing **Enable telemetry in game**, fully close the RSI Launcher (also from the icon next to
 the clock) and restart the game. Data arrives **only when your character is in the game**.
+
+**Star Citizen 5.0:** in the game's telemetry options enable *Game Telemetry*, keep access on
+*Local* and, if you set a *Passphrase*, type the same one in Settings. A missing or wrong
+passphrase shows a **PASSPHRASE** warning. The passphrase is sent as `authorization: Bearer <passphrase>`
+(community-reported, not yet officially documented). Data fields that 5.0 sends but the app does not
+know yet are written to the log as *"Telemetria: dato nuovo"* lines, so they can be added later.
 
 ## About the ping
 

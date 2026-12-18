@@ -76,6 +76,7 @@ export function avviaPonte({ config, demo = false, giocoAperto = () => null, por
       portaDalLog: () => lettore.server.portaTelemetria,
       porteGioco,
       scrivi,
+      passphrase: cfg.passphrase ?? "",
       onDati: riceviDati,
       onEvento: (evento) => {
         if (evento.k === "telemetriaOk") copertura.azzera(); // nuova sessione: si ricomincia a osservare
@@ -124,6 +125,7 @@ export function avviaPonte({ config, demo = false, giocoAperto = () => null, por
         portaTelemetria: telemetria.porta,
         erroreTelemetria: telemetria.errore,
         pacchettiAlSecondo: telemetria.pacchettiAlSecondo,
+        passphraseRifiutata: !!telemetria.passphraseRifiutata,
       },
       server: mostraServer
         ? {

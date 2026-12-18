@@ -310,6 +310,7 @@ export default function App() {
   if (!collegato) avviso = { tono: "critico", testo: T.avvisi.collegamento };
   else if (st && !st.log) avviso = { tono: "critico", testo: T.avvisi.log };
   else if (st?.gioco === false) avviso = { tono: "attenzione", testo: T.avvisi.chiuso };
+  else if (st?.passphraseRifiutata) avviso = { tono: "critico", testo: T.avvisi.passphrase };
   else if (st && !st.telemetria) avviso = { tono: "attenzione", testo: T.avvisi.telemetria };
 
   return (

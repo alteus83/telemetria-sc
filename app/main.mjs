@@ -76,6 +76,7 @@ function configPonte() {
     telemetriaPorte: imp.versione === "LIVE" ? [2942, 29420, 50051] : [29420, 2942, 50051],
     intervalloPing: 2000,
     aggiornamentiAlSecondo: 10,
+    passphrase: imp.passphrase ?? "",
   };
 }
 
@@ -352,6 +353,7 @@ async function datiPerImpostazioni() {
       // Il Game.log dell'ultimo avvio dice se il gioco ha aperto la porta della telemetria
       portaNelLog: server.portaTelemetria ?? null,
       ricevuta: !!ponte?.sorgenti()?.telemetria?.connesso,
+      passphraseRifiutata: !!ponte?.sorgenti()?.telemetria?.passphraseRifiutata,
     },
     aggiornamento: { ...aggiornamenti.stato },
     monitor: elencoMonitor(),
@@ -372,9 +374,11 @@ ipcMain.handle("imp:salva", (_e, modifiche) => {
   const prima = imp;
   const ammesse = Object.fromEntries(
     Object.entries(modifiche ?? {}).filter(([k]) =>
-      ["avvioConPC", "aperturaAutomatica", "schermoIntero", "canale", "cartellaGioco", "monitorId", "lingua"].includes(k)
+      ["avvioConPC", "aperturaAutomatica", "schermoIntero", "canale", "cartellaGioco", "monitorId", "lingua", "passphrase"].includes(k)
     )
   );
+  // Passphrase della telemetria (5.0): solo testo, al massimo 128 caratteri, senza spazi ai lati
+  if ("passphrase" in ammesse) ammesse.passphrase = String(ammesse.passphrase ?? "").trim().slice(0, 128);
   if ("cartellaGioco" in ammesse) ammesse.cartellaGioco = normalizzaCartella(ammesse.cartellaGioco);
   if ("canale" in ammesse && !["AUTO", "LIVE", "PTU"].includes(ammesse.canale)) delete ammesse.canale;
   if ("lingua" in ammesse && !["AUTO", "it", "en"].includes(ammesse.lingua)) delete ammesse.lingua;
@@ -383,14 +387,21 @@ ipcMain.handle("imp:salva", (_e, modifiche) => {
   if (imp.canale !== "AUTO") imp.versione = imp.canale;
   else if (gioco.info) imp = { ...imp, versione: gioco.info.canale, cartellaGioco: gioco.info.cartellaGioco };
   archivio.salva(imp);
-  scrivi(`Impostazioni salvate: ${JSON.stringify(ammesse)}`);
+  // La passphrase non va mai scritta nel registro (il registro si condivide per i problemi)
+  const daScrivere = "passphrase" in ammesse ? { ...ammesse, passphrase: ammesse.passphrase ? "(impostata)" : "(vuota)" } : ammesse;
+  scrivi(`Impostazioni salvate: ${JSON.stringify(daScrivere)}`);
 
   if (prima.avvioConPC !== imp.avvioConPC) applicaAvvioConPC();
   if (prima.lingua !== imp.lingua) {
     aggiornaTray();
     finestraImpostazioni?.setTitle(T().titoloImpostazioni);
   }
-  if (prima.cartellaGioco !== imp.cartellaGioco || prima.versione !== imp.versione || prima.lingua !== imp.lingua) {
+  if (
+    prima.cartellaGioco !== imp.cartellaGioco ||
+    prima.versione !== imp.versione ||
+    prima.lingua !== imp.lingua ||
+    (prima.passphrase ?? "") !== (imp.passphrase ?? "")
+  ) {
     ponte.aggiornaConfig(configPonte());
   }
   if (prima.monitorId !== imp.monitorId || prima.schermoIntero !== imp.schermoIntero) posizionaSchermata();

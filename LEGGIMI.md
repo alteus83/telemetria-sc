@@ -46,6 +46,7 @@ Non serve installare nient'altro (niente Node.js, niente comandi).
 | **Attiva telemetria nel gioco** | Fa da solo i passi del punto 3 (variabile di Windows e `user.cfg`, con copia di sicurezza) |
 | **Monitor** | Su quale schermo aprire la schermata |
 | **Schermo intero** | Nella schermata: **F11** attiva/disattiva, **Esc** esce dallo schermo intero |
+| **Passphrase della telemetria** | Solo per il gioco 5.0 (e PTU): la frase segreta che scrivi nelle opzioni di telemetria del gioco. Va scritta **uguale** qui. Con il pulsante a forma di occhio la vedi per controllarla. Non viene mai scritta nel registro |
 | **Lingua** | AUTOMATICA (quella di Windows), ITALIANO o ENGLISH: vale per schermata, Impostazioni e menu |
 
 Le impostazioni si salvano subito. Quando apri l'app compare solo la schermata della
@@ -94,6 +95,23 @@ grpc.client.server.external = 0
 ```
 
 e nelle Impostazioni dell'app scegli **PTU**.
+
+Nella 5.0 il gioco ha nelle opzioni (sezione **FOIP**) le voci della telemetria: *Game Telemetry*,
+*Actions*, *Debug Info*, *Passphrase* e accesso *Local/External*:
+- attiva **Game Telemetry** (e, se vuoi, **Debug Info**);
+- lascia l'accesso su **Local** (solo questo PC);
+- se imposti una **Passphrase** (per esempio tre parole), scrivi **la stessa** nelle
+  Impostazioni dell'app, voce **Passphrase della telemetria**.
+
+Se la passphrase manca o è diversa, la schermata mostra l'avviso **PASSPHRASE** e il registro
+dice se il gioco la chiede o l'ha rifiutata. Nota: il modo esatto in cui il gioco vuole ricevere
+la passphrase non è ancora documentato ufficialmente; l'app usa quello indicato dalla comunità
+(`authorization: Bearer <passphrase>`).
+
+**Dati nuovi della 5.0.** La 5.0 manda dati che oggi non hanno ancora una descrizione pubblica
+(posizione, viaggio quantico, contratti, informazioni di debug come il ping). L'app li riconosce
+comunque e li scrive nel registro con righe *"Telemetria: dato nuovo (non ancora nel cruscotto)"*:
+mandando quelle righe si potranno aggiungere al cruscotto.
 
 ### Verifica
 

@@ -405,3 +405,131 @@ test("Navi: nome leggibile, costruttore e categoria dal nome tecnico", async () 
   for (const [c] of CATEGORIE) assert.ok(SAGOME[c]?.corpo, `sagoma ${c}`);
   assert.ok(SAGOME.caccia.corpo);
 });
+
+// --- 5.0: passphrase e dati nuovi -------------------------------------------
+function definizioneTelemetria() {
+  return protoLoader.loadSync("sc/game/telemetry/v1/api.proto", {
+    includeDirs: [path.join(cartella, "..", "proto")], keepCase: true, enums: String,
+  });
+}
+
+// Piccolo scrittore di protobuf grezzo, per simulare campi che l'app non conosce
+const varint = (n) => {
+  const b = [];
+  while (n >= 128) { b.push((n % 128) | 128); n = Math.floor(n / 128); }
+  b.push(n);
+  return Buffer.from(b);
+};
+const campoTesto = (num, testo) => {
+  const v = Buffer.isBuffer(testo) ? testo : Buffer.from(testo, "utf8");
+  return Buffer.concat([varint(num * 8 + 2), varint(v.length), v]);
+};
+const campoNumero = (num, n) => Buffer.concat([varint(num * 8), varint(n)]);
+
+test("Telemetria: passphrase mancante, sbagliata e giusta", async () => {
+  const def = definizioneTelemetria();
+  const pkg = grpc.loadPackageDefinition(def).sc.game.telemetry.v1;
+  const GIUSTA = "lupo-mare-sole";
+  const srv = new grpc.Server();
+  srv.addService(pkg.GameTelemetryService.service, {
+    TelemetryStream(call) {
+      if (call.metadata.get("authorization")[0] !== `Bearer ${GIUSTA}`) {
+        call.emit("error", { code: grpc.status.UNAUTHENTICATED, details: "invalid passphrase" });
+        return;
+      }
+      const t = setInterval(() => call.write({ actor: { state: { uec_balance: 5 } } }), 50);
+      call.on("cancelled", () => clearInterval(t));
+    },
+    ListTriggerableActions(_c, cb) { cb(null, { actions: [] }); },
+    TriggerGameAction(_c, cb) { cb(null, {}); },
+  });
+  const porta = await new Promise((ok, ko) =>
+    srv.bindAsync("127.0.0.1:0", grpc.ServerCredentials.createInsecure(), (e, p) => (e ? ko(e) : ok(p)))
+  );
+  const prova = async (passphrase) => {
+    const righe = [];
+    let dati = 0;
+    const stato = avviaTelemetria({
+      host: "127.0.0.1", porte: [porta], portaDalLog: () => null, passphrase,
+      onDati: () => dati++, onEvento: () => {}, scrivi: (t) => righe.push(t),
+    });
+    await new Promise((r) => setTimeout(r, 800));
+    const risultato = { rifiutata: stato.passphraseRifiutata, dati, righe };
+    stato.ferma();
+    return risultato;
+  };
+  const senza = await prova("");
+  assert.equal(senza.rifiutata, true);
+  assert.ok(senza.righe.some((t) => t.includes("chiede la PASSPHRASE")), senza.righe.join("\n"));
+  const sbagliata = await prova("gatto-cane-topo");
+  assert.equal(sbagliata.rifiutata, true);
+  assert.ok(sbagliata.righe.some((t) => t.includes("RIFIUTATO la passphrase")), sbagliata.righe.join("\n"));
+  // la passphrase non deve mai finire nel registro
+  assert.ok(!sbagliata.righe.some((t) => t.includes("gatto-cane-topo")));
+  const giusta = await prova(` ${GIUSTA} `); // spazi ai lati ignorati
+  assert.equal(giusta.rifiutata, false);
+  assert.ok(giusta.dati > 0);
+  srv.forceShutdown();
+});
+
+test("Esploratore: riconosce e descrive i campi che l'app non conosce", async () => {
+  const { campiSconosciuti, creaEsploratore } = await import("../esploratore.mjs");
+  const def = definizioneTelemetria();
+  const ser = grpc.loadPackageDefinition(def).sc.game.telemetry.v1.GameTelemetryService.service.TelemetryStream.responseSerialize;
+  // pacchetto conosciuto + un campo nuovo in cima (9: posizione) + un campo nuovo dentro VehicleState (13)
+  const noto = ser({ actor: { state: { uec_balance: 7 } } });
+  const posizione = campoTesto(9, Buffer.concat([campoTesto(1, "Stanton"), campoTesto(2, "Crusader"), campoTesto(3, "Orison"), campoNumero(4, 1)]));
+  const veicolo = campoTesto(3, campoTesto(2, Buffer.concat([campoTesto(1, "Gladius"), campoNumero(13, 42)])));
+  const pacchetto = Buffer.concat([noto, posizione, veicolo]);
+  const trovati = campiSconosciuti(def, "TelemetryStreamResponse", pacchetto);
+  assert.deepEqual(trovati.map((t) => t.percorso), ["TelemetryStreamResponse.9", "TelemetryStreamResponse.vehicle.state.13"]);
+  assert.equal(trovati[0].descrizione, '{1:"Stanton", 2:"Crusader", 3:"Orison", 4:1}');
+  assert.equal(trovati[1].descrizione, "42");
+  // un pacchetto senza novità non produce nulla
+  assert.deepEqual(campiSconosciuti(def, "TelemetryStreamResponse", noto), []);
+  // l'esploratore scrive ogni campo una volta (poi solo esempi diversi, al massimo uno al minuto)
+  const righe = [];
+  let t = 0;
+  const e = creaEsploratore({ definizione: def, tipo: "TelemetryStreamResponse", scrivi: (x) => righe.push(x), ogniQuanti: 1, ora: () => t });
+  e.osserva(pacchetto);
+  e.osserva(pacchetto);
+  assert.equal(righe.length, 2);
+  assert.ok(righe[0].includes("TelemetryStreamResponse.9") && righe[0].includes("Orison"));
+  t = 61000;
+  e.osserva(pacchetto); // stesso valore: niente di nuovo da scrivere
+  assert.equal(righe.length, 2);
+  // pacchetti rovinati non devono rompere nulla
+  assert.deepEqual(campiSconosciuti(def, "TelemetryStreamResponse", Buffer.from([0xff, 0xff, 0xff])), []);
+});
+
+test("Telemetria: i dati nuovi arrivano dal gioco vero e finiscono nel registro", async () => {
+  const def = definizioneTelemetria();
+  const originale = def["sc.game.telemetry.v1.GameTelemetryService"];
+  const ser = originale.TelemetryStream.responseSerialize;
+  // finto gioco "5.0" che manda byte grezzi, compreso un campo sconosciuto
+  const servizio = { ...originale, TelemetryStream: { ...originale.TelemetryStream, responseSerialize: (b) => b } };
+  const pacchetto = Buffer.concat([ser({ actor: { state: { uec_balance: 9 } } }), campoTesto(12, campoTesto(1, "pub_euw1b_123"))]);
+  const srv = new grpc.Server();
+  srv.addService(servizio, {
+    TelemetryStream(call) {
+      const t = setInterval(() => call.write(pacchetto), 20);
+      call.on("cancelled", () => clearInterval(t));
+    },
+    ListTriggerableActions(_c, cb) { cb(null, { actions: [] }); },
+    TriggerGameAction(_c, cb) { cb(null, {}); },
+  });
+  const porta = await new Promise((ok, ko) =>
+    srv.bindAsync("127.0.0.1:0", grpc.ServerCredentials.createInsecure(), (e, p) => (e ? ko(e) : ok(p)))
+  );
+  const righe = [];
+  let ultimo = null;
+  const stato = avviaTelemetria({
+    host: "127.0.0.1", porte: [porta], portaDalLog: () => null,
+    onDati: (d) => (ultimo = d), onEvento: () => {}, scrivi: (t) => righe.push(t),
+  });
+  await new Promise((r) => setTimeout(r, 900));
+  stato.ferma();
+  srv.forceShutdown();
+  assert.equal(ultimo?.personaggio?.auec, 9); // i dati conosciuti arrivano normalmente
+  assert.ok(righe.some((t) => t.includes("dato nuovo") && t.includes("TelemetryStreamResponse.12") && t.includes("pub_euw1b_123")), righe.join("\n"));
+});

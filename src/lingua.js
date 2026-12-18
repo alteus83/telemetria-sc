@@ -25,6 +25,7 @@ export const TESTI = {
       log: "Game.log non trovato: controlla la cartella del gioco nelle Impostazioni",
       chiuso: "Star Citizen è chiuso: i dati compariranno quando avvii il gioco",
       telemetria: "Telemetria non ricevuta: Impostazioni → Attiva telemetria nel gioco. Ping e server funzionano comunque",
+      passphrase: "Il gioco chiede la passphrase: copiala da Opzioni → FOIP → Game Telemetry Passphrase e incollala nelle Impostazioni (F2)",
     },
     stati: {
       SCM: "SCM", NAVIGATION: "NAV", STEALTH: "STEALTH",
@@ -58,6 +59,7 @@ export const TESTI = {
       log: "Game.log not found: check the game folder in Settings",
       chiuso: "Star Citizen is closed: data will appear when you start the game",
       telemetria: "No telemetry received: Settings → Enable telemetry in game. Ping and server info work anyway",
+      passphrase: "The game asks for the passphrase: copy it from Options → FOIP → Game Telemetry Passphrase and paste it in Settings (F2)",
     },
     stati: {
       SCM: "SCM", NAVIGATION: "NAV", STEALTH: "STEALTH",

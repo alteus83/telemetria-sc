@@ -14,6 +14,7 @@ export const PREDEFINITE = {
   monitorId: null, // id del monitor scelto (null = il secondo, se c'è)
   portaWeb: 8787,
   lingua: "AUTO", // "AUTO" (quella di Windows), "it" o "en"
+  passphrase: "", // passphrase della telemetria (dalla 5.0: Opzioni del gioco → FOIP → Game Telemetry Passphrase)
 };
 
 // Posti dove di solito si trova Star Citizen. Si prova su più dischi.

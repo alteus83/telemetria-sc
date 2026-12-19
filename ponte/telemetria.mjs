@@ -51,7 +51,8 @@ function servizioConOsservatore(osserva) {
 }
 
 // Dalla 5.0 il gioco può chiedere una passphrase (Opzioni → FOIP → Game Telemetry Passphrase).
-// Le app la mandano come "authorization: Bearer <passphrase>".
+// Come indicato nello schema ufficiale (api.proto): ogni chiamata manda
+// "authorization: Bearer <passphrase>"; senza passphrase non mandiamo nulla.
 export function metadatiPassphrase(passphrase) {
   const m = new grpc.Metadata();
   const p = String(passphrase ?? "").trim();
@@ -253,6 +254,7 @@ function normalizzaNave(v) {
     tipo: ultimaParte(s.type),
     luci: !!s.lights_enabled,
     scafo: valido(s.health),
+    quantico: normalizzaQuantico(s.quantum_travel),
     modalita: ultimaParte(s.master_mode?.mode),
     spool: !!s.master_mode?.spooled,
     atterrata: !!volo.state?.is_landed,
@@ -304,6 +306,21 @@ function normalizzaNave(v) {
   };
 }
 
+// Viaggio quantico (dalla 5.0). Stato: OFF, IDLE, ALIGNING, TRAVELING, COOLDOWN
+function normalizzaQuantico(q) {
+  if (!q) return null;
+  return {
+    stato: ultimaParte(q.state),
+    spool: valido(q.spool_ratio),
+    calibrazione: valido(q.calibration_ratio),
+    destinazione: nomeLuogo(q.destination),
+    eta: valido(q.eta_seconds),
+    distanza: valido(q.remaining_distance_m),
+  };
+}
+
+const nomeLuogo = (l) => (l ? l.display_name || l.id || null : null);
+
 function normalizzaArmi(w) {
   if (!w) return null;
   const lista = w.weapons ?? [];
@@ -336,6 +353,53 @@ function normalizzaPersonaggio(a) {
     ruolo: ultimaParte(st.crew_role),
     sedile: st.seat_name || null,
     auec: typeof st.uec_balance === "number" ? st.uec_balance : null,
+    // Dalla 5.0
+    giocatore: st.player_name || null,
+    crimeStat: typeof st.crime_stat === "number" ? st.crime_stat : null,
+    luogo: st.location
+      ? {
+          percorso: (st.location.hierarchy ?? []).map(nomeLuogo).filter(Boolean),
+          giurisdizione: nomeLuogo(st.location.jurisdiction),
+          armistizio: !!st.location.armistice_zone,
+        }
+      : null,
+    // Il gioco manda i dettagli del contratto una volta sola per "revisione":
+    // il ponte (server.mjs) tiene gli ultimi ricevuti.
+    contratto: st.tracked_contract
+      ? { revisione: st.tracked_contract.revision, dettagli: normalizzaContratto(st.tracked_contract.details) }
+      : null,
+  };
+}
+
+function normalizzaContratto(d) {
+  if (!d) return null;
+  return {
+    titolo: d.title || null,
+    committente: d.giver_name || null,
+    obiettivo: d.current_objective?.text || null,
+    completati: d.objectives_completed ?? 0,
+    totali: d.objectives_total ?? 0,
+    scadenza: typeof d.ends_at_unix_ms === "number" && d.ends_at_unix_ms > 0 ? d.ends_at_unix_ms : null,
+  };
+}
+
+// Stato della partita e informazioni di debug (dalla 5.0; il debug solo con "Debug Info" attivo)
+function normalizzaGioco(g) {
+  if (!g) return null;
+  const d = g.debug;
+  return {
+    stato: g.state ? String(g.state).replace("GAME_STATE_", "") : null, // FRONT_END (menu), LOADING, IN_GAME
+    menu: !!g.menu_open,
+    modalita: g.game_mode || null,
+    debug: d
+      ? {
+          fps: valido(d.fps),
+          ping: d.network ? valido(d.network.ping_ms) : null,
+          perdite: d.network ? valido(d.network.packet_loss_percent) : null,
+          fpsServer: d.server ? valido(d.server.fps) : null,
+          shard: d.shard_name || d.shard_id || null,
+        }
+      : null,
   };
 }
 
@@ -344,6 +408,7 @@ export function normalizzaFrame(f) {
     nave: normalizzaNave(f.vehicle),
     armi: normalizzaArmi(f.weapons),
     personaggio: normalizzaPersonaggio(f.actor),
+    gioco: normalizzaGioco(f.game),
     // Codici degli eventi del gioco (es. ACTOR_ENTER_SEAT): il testo è in eventi.mjs
     eventi: (f.events?.events ?? []).map((e) => String(e.type).replace("GAME_EVENT_TYPE_", "")),
   };
@@ -446,6 +511,7 @@ export function avviaTelemetria({
       stato.porta = porta;
       stato.errore = null;
       stato.passphraseRifiutata = false;
+      passphraseSegnalata = false; // se poi la cambi nel gioco, il registro lo dirà di nuovo
       stato.ultimoPacchetto = Date.now();
       contatore += 1;
       onDati(normalizzaFrame(frame));
@@ -465,6 +531,23 @@ export function avviaTelemetria({
     };
     chiamata.on("error", (e) => {
       const motivo = e.details || e.message;
+      // Troppe passphrase sbagliate di fila: il gioco rifiuta tutto per circa un secondo.
+      if (e.code === grpc.status.RESOURCE_EXHAUSTED) {
+        portaConfermata = porta;
+        riprova("troppi tentativi");
+        return;
+      }
+      // Il gioco risponde ma non ha ancora una passphrase (va creata nelle opzioni)
+      if (e.code === grpc.status.UNAVAILABLE && /passphrase/i.test(motivo)) {
+        portaConfermata = porta;
+        stato.passphraseRifiutata = true;
+        if (!passphraseSegnalata) {
+          passphraseSegnalata = true;
+          scrivi(`Telemetria: porta ${porta}: il gioco non ha ancora una passphrase (${motivo}). Aprila nelle opzioni del gioco (FOIP → Game Telemetry Passphrase)`);
+        }
+        riprova("passphrase");
+        return;
+      }
       if (erroreDiPassphrase(e)) {
         // È la porta giusta: il gioco risponde ma vuole la passphrase. Restiamo qui.
         portaConfermata = porta;

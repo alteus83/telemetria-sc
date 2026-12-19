@@ -15,6 +15,17 @@ function togliDati(d) {
   return d;
 }
 
+// Viaggio quantico dimostrativo: ogni 60 secondi allineamento (6 s), viaggio (20 s), raffreddamento (6 s)
+function quanticoDemo(t) {
+  const c = t % 60;
+  const base = { spool: 1, calibrazione: 1, destinazione: null, eta: null, distanza: null };
+  if (c < 28) return { ...base, stato: "IDLE" };
+  if (c < 34) return { ...base, stato: "ALIGNING", spool: Math.min(1, (c - 28) / 3), calibrazione: Math.min(1, (c - 28) / 6), destinazione: "Orison" };
+  if (c < 54) return { ...base, stato: "TRAVELING", destinazione: "Orison", eta: 54 - c, distanza: (54 - c) * 1.9e8 };
+  if (c < 60) return { ...base, stato: "COOLDOWN" };
+  return { ...base, stato: "IDLE" };
+}
+
 export function avviaDemo({ onDati, onEvento, parziale = process.argv.includes("--parziale") }) {
   const server = {
     ip: "203.0.113.42", // indirizzo riservato agli esempi, non è un server vero
@@ -35,6 +46,7 @@ export function avviaDemo({ onDati, onEvento, parziale = process.argv.includes("
 
   let t = 0;
   let scudi = 1;
+  const inizio = Date.now();
   const timerDati = setInterval(() => {
     t += 0.1;
     const vel = Math.max(0, 180 + Math.sin(t / 3) * 160);
@@ -54,6 +66,7 @@ export function avviaDemo({ onDati, onEvento, parziale = process.argv.includes("
         tipo: "SPACESHIP",
         luci: Math.sin(t / 10) > 0,
         scafo: 0.92,
+        quantico: quanticoDemo(t),
         modalita: "SCM",
         spool: true,
         atterrata: false,
@@ -101,6 +114,26 @@ export function avviaDemo({ onDati, onEvento, parziale = process.argv.includes("
         ruolo: "PILOT",
         sedile: "Pilota",
         auec: 14984695,
+        giocatore: "Pilota_Demo",
+        crimeStat: 0,
+        luogo: { percorso: ["Stanton", "Crusader", "Orison"], giurisdizione: "Crusader Industries", armistizio: false },
+        contratto: {
+          revisione: 1,
+          dettagli: {
+            titolo: "Consegna urgente a Orison",
+            committente: "Covalex Shipping",
+            obiettivo: "Consegna 3/5 casse a Orison",
+            completati: 1,
+            totali: 3,
+            scadenza: inizio + 45 * 60 * 1000,
+          },
+        },
+      },
+      gioco: {
+        stato: "IN_GAME",
+        menu: false,
+        modalita: "SC_Default",
+        debug: { fps: 58 + Math.round(Math.sin(t / 2) * 4), ping: 36 + Math.round(Math.random() * 8), perdite: 0, fpsServer: 30, shard: "EUW1B-042" },
       },
       eventi: [],
     });

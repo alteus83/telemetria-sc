@@ -1,0 +1,10 @@
+Star Citizen telemetry schema (sc/game/telemetry/v1/api.proto, types.proto)
+Copyright Cloud Imperium Games
+
+These two files are copied unchanged from the StarDeck source
+(https://github.com/cig-oss/sc-stardeck-plugin, crates/sc-telemetry-proto/proto,
+commit 8e7c47f, 18 December 2026) and are covered by the Star Citizen Developer
+Terms and Licence in LICENSE-RSI.txt.
+
+Telemetria SC is an independent, free, fan-made project. It is not endorsed or
+supported by Roberts Space Industries or Cloud Imperium Games.

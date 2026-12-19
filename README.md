@@ -59,11 +59,13 @@ The display adapts by itself to **portrait monitors** with a vertical cockpit la
 After pressing **Enable telemetry in game**, fully close the RSI Launcher (also from the icon next to
 the clock) and restart the game. Data arrives **only when your character is in the game**.
 
-**Star Citizen 5.0:** in the game's telemetry options enable *Game Telemetry*, keep access on
-*Local* and, if you set a *Passphrase*, type the same one in Settings. A missing or wrong
-passphrase shows a **PASSPHRASE** warning. The passphrase is sent as `authorization: Bearer <passphrase>`
-(community-reported, not yet officially documented). Data fields that 5.0 sends but the app does not
-know yet are written to the log as *"Telemetria: dato nuovo"* lines, so they can be added later.
+**Star Citizen 5.0:** in the game's options (Comms, FOIP, VR & Head Tracking) set *Game Telemetry* and
+*Game Telemetry Debug Info* to **Yes**, keep *Local Services Access* on **Local Only**, and copy the
+*Game Telemetry Passphrase* into Settings. A missing or wrong passphrase shows a **PASSPHRASE** warning.
+With Debug Info on, the ping shown is the **real** one measured by the game (**FROM THE GAME**), with
+client and server FPS. The display also shows quantum travel (destination, ETA, distance), the tracked
+contract, location, jurisdiction, armistice zone and CrimeStat. Fields a future game version adds are
+written to the log as *"Telemetria: dato nuovo"* lines.
 
 ## About the ping
 
@@ -88,8 +90,13 @@ closes the stream without sending data.
 
 ## Credits
 
-Telemetry protocol definitions in `ponte/proto/` come from the open-source project
+The telemetry schema in `ponte/proto/sc/game/telemetry/v1/` is the **official** one published by Cloud
+Imperium Games with the StarDeck source ([cig-oss/sc-stardeck-plugin](https://github.com/cig-oss/sc-stardeck-plugin)),
+copied unchanged under the Star Citizen Developer Terms and Licence (`ponte/proto/sc/LICENSE-RSI.txt`).
+Earlier versions used the reconstructed definitions of
 [Verse Data Gateway](https://github.com/zolij/verse-data-gateway) (Apache-2.0). `Game.log` patterns
 are inspired by [komandio-mobisync](https://github.com/komandio-labs/komandio-mobisync) (MIT).
 
-Fan-made project, not affiliated with Cloud Imperium Games. Star Citizen is a trademark of its owners.
+Telemetry is read only from this PC and never sent anywhere; the passphrase is never written to the log.
+
+Free, fan-made, independent project: not endorsed or supported by Roberts Space Industries or Cloud Imperium Games. Star Citizen is a trademark of its owners.

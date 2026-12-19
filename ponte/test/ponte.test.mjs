@@ -476,13 +476,13 @@ test("Esploratore: riconosce e descrive i campi che l'app non conosce", async ()
   const { campiSconosciuti, creaEsploratore } = await import("../esploratore.mjs");
   const def = definizioneTelemetria();
   const ser = grpc.loadPackageDefinition(def).sc.game.telemetry.v1.GameTelemetryService.service.TelemetryStream.responseSerialize;
-  // pacchetto conosciuto + un campo nuovo in cima (9: posizione) + un campo nuovo dentro VehicleState (13)
+  // pacchetto conosciuto + un campo nuovo in cima (15) + un campo nuovo dentro VehicleState (20)
   const noto = ser({ actor: { state: { uec_balance: 7 } } });
-  const posizione = campoTesto(9, Buffer.concat([campoTesto(1, "Stanton"), campoTesto(2, "Crusader"), campoTesto(3, "Orison"), campoNumero(4, 1)]));
-  const veicolo = campoTesto(3, campoTesto(2, Buffer.concat([campoTesto(1, "Gladius"), campoNumero(13, 42)])));
+  const posizione = campoTesto(15, Buffer.concat([campoTesto(1, "Stanton"), campoTesto(2, "Crusader"), campoTesto(3, "Orison"), campoNumero(4, 1)]));
+  const veicolo = campoTesto(3, campoTesto(2, Buffer.concat([campoTesto(1, "Gladius"), campoNumero(20, 42)])));
   const pacchetto = Buffer.concat([noto, posizione, veicolo]);
   const trovati = campiSconosciuti(def, "TelemetryStreamResponse", pacchetto);
-  assert.deepEqual(trovati.map((t) => t.percorso), ["TelemetryStreamResponse.9", "TelemetryStreamResponse.vehicle.state.13"]);
+  assert.deepEqual(trovati.map((t) => t.percorso), ["TelemetryStreamResponse.15", "TelemetryStreamResponse.vehicle.state.20"]);
   assert.equal(trovati[0].descrizione, '{1:"Stanton", 2:"Crusader", 3:"Orison", 4:1}');
   assert.equal(trovati[1].descrizione, "42");
   // un pacchetto senza novità non produce nulla
@@ -494,7 +494,7 @@ test("Esploratore: riconosce e descrive i campi che l'app non conosce", async ()
   e.osserva(pacchetto);
   e.osserva(pacchetto);
   assert.equal(righe.length, 2);
-  assert.ok(righe[0].includes("TelemetryStreamResponse.9") && righe[0].includes("Orison"));
+  assert.ok(righe[0].includes("TelemetryStreamResponse.15") && righe[0].includes("Orison"));
   t = 61000;
   e.osserva(pacchetto); // stesso valore: niente di nuovo da scrivere
   assert.equal(righe.length, 2);
@@ -532,4 +532,79 @@ test("Telemetria: i dati nuovi arrivano dal gioco vero e finiscono nel registro"
   srv.forceShutdown();
   assert.equal(ultimo?.personaggio?.auec, 9); // i dati conosciuti arrivano normalmente
   assert.ok(righe.some((t) => t.includes("dato nuovo") && t.includes("TelemetryStreamResponse.12") && t.includes("pub_euw1b_123")), righe.join("\n"));
+});
+
+test("5.0: dati ufficiali nuovi (quantico, luogo, contratto, ping del gioco, nome leggibile)", async () => {
+  const { normalizzaFrame: norm } = await import("../telemetria.mjs");
+  const def = definizioneTelemetria();
+  const s = grpc.loadPackageDefinition(def).sc.game.telemetry.v1.GameTelemetryService.service.TelemetryStream;
+  // Passiamo dai byte veri, come arrivano dal gioco
+  const frame = s.responseDeserialize(s.responseSerialize({
+    header: { sequence: 7 },
+    vehicle: { state: {
+      name: "RSI Aurora Mk I MR", class_name: "RSI_Aurora_MR", manufacturer: "Roberts Space Industries",
+      flight: { instruments: { speed: 100 } }, // senza altitudine e quantum: lontano dai pianeti
+      quantum_travel: { state: "QUANTUM_TRAVEL_STATE_TRAVELING", spool_ratio: 1, calibration_ratio: 1,
+        destination: { id: "orison", display_name: "Orison" }, eta_seconds: 42, remaining_distance_m: 3.2e9 },
+    } },
+    actor: { state: {
+      uec_balance: 10, player_name: "Pilota", crime_stat: 2,
+      location: { hierarchy: [{ display_name: "Stanton" }, { display_name: "Crusader" }], jurisdiction: { display_name: "Crusader Industries" }, armistice_zone: true },
+      tracked_contract: { revision: 3, details: { title: "Consegna", objectives_completed: 1, objectives_total: 3, current_objective: { text: "Vai a Orison" } } },
+    } },
+    game: { state: "GAME_STATE_IN_GAME", debug: { fps: 60, network: { ping_ms: 37.4, packet_loss_percent: 1 }, server: { fps: 30 }, shard_name: "EUW1B-042" } },
+  }));
+  const d = norm(frame);
+  assert.equal(d.nave.nome, "Aurora Mk I MR");
+  assert.equal(d.nave.produttore, "Roberts Space Industries");
+  assert.equal(d.nave.volo.altitudine, null); // nello spazio il gioco non la manda
+  assert.equal(d.nave.sistemi.quantum, null);
+  assert.deepEqual(d.nave.quantico, { stato: "TRAVELING", spool: 1, calibrazione: 1, destinazione: "Orison", eta: 42, distanza: 3.2e9 });
+  assert.deepEqual(d.personaggio.luogo, { percorso: ["Stanton", "Crusader"], giurisdizione: "Crusader Industries", armistizio: true });
+  assert.equal(d.personaggio.crimeStat, 2);
+  assert.equal(d.personaggio.giocatore, "Pilota");
+  assert.equal(d.personaggio.contratto.revisione, 3);
+  assert.equal(d.personaggio.contratto.dettagli.obiettivo, "Vai a Orison");
+  assert.equal(d.personaggio.contratto.dettagli.scadenza, null);
+  assert.equal(d.gioco.stato, "IN_GAME");
+  assert.equal(Math.round(d.gioco.debug.ping), 37);
+  assert.equal(d.gioco.debug.shard, "EUW1B-042");
+  // Senza "Debug Info" nel gioco: niente debug, ma lo stato c'è
+  const menu = norm(s.responseDeserialize(s.responseSerialize({ game: { state: "GAME_STATE_FRONT_END" } })));
+  assert.equal(menu.gioco.stato, "FRONT_END");
+  assert.equal(menu.gioco.debug, null);
+  assert.equal(menu.nave, null);
+});
+
+test("5.0: il gioco senza passphrase pronta e i troppi tentativi non bloccano la porta", async () => {
+  const def = definizioneTelemetria();
+  const pkg = grpc.loadPackageDefinition(def).sc.game.telemetry.v1;
+  let chiamate = 0;
+  const srv = new grpc.Server();
+  srv.addService(pkg.GameTelemetryService.service, {
+    TelemetryStream(call) {
+      chiamate += 1;
+      if (chiamate === 1) return call.emit("error", { code: grpc.status.RESOURCE_EXHAUSTED, details: "too many attempts" });
+      if (chiamate === 2) return call.emit("error", { code: grpc.status.UNAVAILABLE, details: "no telemetry passphrase yet" });
+      const t = setInterval(() => call.write({ actor: { state: { uec_balance: 1 } } }), 50);
+      call.on("cancelled", () => clearInterval(t));
+    },
+    ListTriggerableActions(_c, cb) { cb(null, { actions: [] }); },
+    TriggerGameAction(_c, cb) { cb(null, {}); },
+  });
+  const porta = await new Promise((ok, ko) =>
+    srv.bindAsync("127.0.0.1:0", grpc.ServerCredentials.createInsecure(), (e, p) => (e ? ko(e) : ok(p)))
+  );
+  const righe = [];
+  let dati = 0;
+  const stato = avviaTelemetria({
+    host: "127.0.0.1", porte: [porta], portaDalLog: () => null, passphrase: "a-b-c",
+    onDati: () => dati++, onEvento: () => {}, scrivi: (t) => righe.push(t),
+  });
+  await new Promise((r) => setTimeout(r, 5500)); // due nuovi tentativi, 2 s ciascuno
+  stato.ferma();
+  srv.forceShutdown();
+  assert.ok(righe.some((t) => t.includes("non ha ancora una passphrase")), righe.join("\n"));
+  assert.ok(dati > 0, righe.join("\n"));
+  assert.equal(stato.passphraseRifiutata, false);
 });

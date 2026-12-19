@@ -98,20 +98,30 @@ e nelle Impostazioni dell'app scegli **PTU**.
 
 Nella 5.0 il gioco ha nelle opzioni (sezione **FOIP**) le voci della telemetria: *Game Telemetry*,
 *Actions*, *Debug Info*, *Passphrase* e accesso *Local/External*:
-- attiva **Game Telemetry** (e, se vuoi, **Debug Info**);
-- lascia l'accesso su **Local** (solo questo PC);
-- se imposti una **Passphrase** (per esempio tre parole), scrivi **la stessa** nelle
-  Impostazioni dell'app, voce **Passphrase della telemetria**.
+- **Game Telemetry**: **Yes** (indispensabile);
+- **Game Telemetry Debug Info**: **Yes**, così il ping è quello **vero** misurato dal gioco;
+- **Game Telemetry Actions**: può restare **No** (l'app legge soltanto, non comanda il gioco);
+- **Local Services Access**: **Local Only** (solo questo PC);
+- **Game Telemetry Passphrase**: copiala **uguale** nelle Impostazioni dell'app, voce
+  **Passphrase della telemetria**. Se premi *Regenerate* nel gioco la frase cambia e va ricopiata.
 
 Se la passphrase manca o è diversa, la schermata mostra l'avviso **PASSPHRASE** e il registro
-dice se il gioco la chiede o l'ha rifiutata. Nota: il modo esatto in cui il gioco vuole ricevere
-la passphrase non è ancora documentato ufficialmente; l'app usa quello indicato dalla comunità
-(`authorization: Bearer <passphrase>`).
+dice se il gioco la chiede o l'ha rifiutata. L'app la manda come indicato nello schema
+ufficiale del gioco (`authorization: Bearer <passphrase>`).
 
-**Dati nuovi della 5.0.** La 5.0 manda dati che oggi non hanno ancora una descrizione pubblica
-(posizione, viaggio quantico, contratti, informazioni di debug come il ping). L'app li riconosce
-comunque e li scrive nel registro con righe *"Telemetria: dato nuovo (non ancora nel cruscotto)"*:
-mandando quelle righe si potranno aggiungere al cruscotto.
+**Dati della 5.0 sul cruscotto.**
+- **Ping vero** e **FPS** (del gioco e del server), se nel gioco è attivo *Debug Info*: in alto a
+  destra del pannello SERVER compare **DAL GIOCO**. Senza Debug Info l'app usa la sua stima.
+- **Viaggio quantico**: nel pannello SISTEMI, durante allineamento, viaggio e raffreddamento,
+  con destinazione, tempo all'arrivo e distanza.
+- **Contratto** seguito: titolo, obiettivo attuale, obiettivi completati e tempo rimasto
+  (nel monitor verticale e nella striscia prende il posto del registro eventi).
+- **Luogo**, giurisdizione, zona di armistizio, **CrimeStat** e nome del giocatore nel pannello PILOTA.
+- Avviso quando sei nel **menu principale** o in **caricamento**.
+- Il nome della nave arriva già leggibile dal gioco (es. *Aurora Mk I MR*).
+
+Se una versione futura del gioco manda dati che l'app non conosce ancora, li scrive nel
+registro con righe *"Telemetria: dato nuovo (non ancora nel cruscotto)"*.
 
 ### Verifica
 
@@ -167,6 +177,9 @@ pannello SERVER compare quale):
    il tempo **fino all'ingresso nella rete Google** ("RETE FINO A GOOGLE"): utile per vedere se la
    tua connessione è stabile, ma **non** è il ping verso il server.
 
+Dalla 5.0, con **Debug Info** attivo nelle opzioni del gioco, l'app mostra il ping **misurato dal
+gioco stesso** (**DAL GIOCO**) al posto di queste stime.
+
 Il registro dell'app (punto 6) dice perché un metodo non ha funzionato.
 Il valore può differire da quello di `r_displayinfo` nel gioco, che non è accessibile dall'esterno.
 
@@ -217,11 +230,20 @@ build/            icona per l'installatore
 
 ## Crediti e licenze
 
-Le definizioni del protocollo in `ponte/proto/` provengono dal progetto open source
-[Verse Data Gateway](https://github.com/zolij/verse-data-gateway) (licenza Apache-2.0,
-copia in `ponte/proto/LICENSE-Apache-2.0.txt`). Sono ricostruite dalla community e non
-sono un SDK ufficiale. Le espressioni per leggere il `Game.log` si ispirano a
+Lo schema della telemetria (`ponte/proto/sc/game/telemetry/v1/`) è quello **ufficiale**
+pubblicato da Cloud Imperium Games con il codice di StarDeck
+([cig-oss/sc-stardeck-plugin](https://github.com/cig-oss/sc-stardeck-plugin)), copiato senza
+modifiche e coperto dalla *Star Citizen Developer Terms and Licence* (copia in
+`ponte/proto/sc/LICENSE-RSI.txt`, note in `ponte/proto/sc/NOTICE.txt`). Le prime versioni
+dell'app usavano le definizioni ricostruite dal progetto
+[Verse Data Gateway](https://github.com/zolij/verse-data-gateway) (Apache-2.0, copia in
+`ponte/proto/LICENSE-Apache-2.0.txt`, che copre anche i file `ponte/proto/grpc/`). Le espressioni per leggere il `Game.log` si ispirano a
 [komandio-mobisync](https://github.com/komandio-labs/komandio-mobisync) (MIT).
 
-Progetto amatoriale, non affiliato a Cloud Imperium Games. Star Citizen è un marchio dei
+**Dati e privacy:** l'app legge la telemetria solo da questo PC (127.0.0.1) e non manda i dati del
+gioco da nessuna parte; la passphrase resta nelle impostazioni dell'app sul PC e non viene mai
+scritta nel registro. Per segnalazioni: la pagina *Issues* del progetto su GitHub.
+
+Progetto amatoriale, gratuito e **indipendente**: non è approvato né supportato da Roberts Space
+Industries o Cloud Imperium Games. Star Citizen è un marchio dei
 rispettivi proprietari.

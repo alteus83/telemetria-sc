@@ -41,7 +41,11 @@ const TIPI = {
  * Restituisce una promessa con { porta, aggiornaConfig, chiudi, sorgenti }.
  */
 export function avviaPonte({ config, demo = false, giocoAperto = () => null, porteGioco = () => [], scrivi = console.log }) {
-  let ultimiDati = { nave: null, armi: null, personaggio: null };
+  let ultimiDati = { nave: null, armi: null, personaggio: null, gioco: null };
+  // Contratto seguito: il gioco manda i dettagli una sola volta per revisione, li teniamo qui
+  let contratto = { revisione: null, dettagli: null };
+  // Ping misurato dal gioco stesso (dalla 5.0, con "Debug Info" attivo nelle opzioni del gioco)
+  const pingGioco = { ms: null, perdite: null, storico: [], ultimo: 0, ultimoCampione: 0 };
   const registro = []; // ultimi eventi, il più recente per primo
   // Quali dati il gioco manda davvero (gli altri compaiono come N/D)
   const copertura = creaCopertura({ scrivi });
@@ -55,7 +59,29 @@ export function avviaPonte({ config, demo = false, giocoAperto = () => null, por
   }
 
   function riceviDati(d) {
-    ultimiDati = { nave: d.nave, armi: d.armi, personaggio: d.personaggio };
+    const p = d.personaggio;
+    if (p) {
+      if (p.contratto) {
+        if (p.contratto.dettagli) contratto = { revisione: p.contratto.revisione, dettagli: p.contratto.dettagli };
+        else if (contratto.revisione == null) contratto.revisione = p.contratto.revisione;
+        p.contratto = contratto.dettagli;
+      } else {
+        contratto = { revisione: null, dettagli: null }; // nessun contratto seguito
+      }
+    }
+    const dbg = d.gioco?.debug;
+    if (dbg?.ping != null) {
+      const t = Date.now();
+      pingGioco.ms = Math.round(dbg.ping);
+      pingGioco.perdite = dbg.perdite;
+      pingGioco.ultimo = t;
+      if (t - pingGioco.ultimoCampione >= 1000) {
+        pingGioco.ultimoCampione = t;
+        pingGioco.storico.push(pingGioco.ms);
+        if (pingGioco.storico.length > 60) pingGioco.storico.shift();
+      }
+    }
+    ultimiDati = { nave: d.nave, armi: d.armi, personaggio: p, gioco: d.gioco ?? null };
     copertura.osserva(ultimiDati);
     for (const codice of d.eventi) aggiungiEvento({ k: codice });
   }
@@ -110,6 +136,9 @@ export function avviaPonte({ config, demo = false, giocoAperto = () => null, por
         ? server.uptimeSecondi + Math.floor((Date.now() - server.uptimeLetto) / 1000)
         : null;
     const telemetriaViva = telemetria.connesso;
+    const gioco = telemetriaViva ? ultimiDati.gioco : null;
+    // Il ping dato dal gioco è quello vero: se arriva, sostituisce la nostra stima
+    const pingVero = telemetriaViva && pingGioco.ms != null && Date.now() - pingGioco.ultimo < 5000;
     const lingua = configAttuale.lingua === "it" || configAttuale.lingua === "en" ? configAttuale.lingua : linguaDiSistema();
     return {
       demo,
@@ -131,7 +160,7 @@ export function avviaPonte({ config, demo = false, giocoAperto = () => null, por
         ? {
             ip: server.ip,
             porta: server.porta,
-            shard: server.shard,
+            shard: gioco?.debug?.shard ?? server.shard,
             regione: server.regione,
             ambiente: server.ambiente,
             sessione: server.sessione,
@@ -140,7 +169,17 @@ export function avviaPonte({ config, demo = false, giocoAperto = () => null, por
             build: [server.branch, server.changelist].filter(Boolean).join(" · ") || null,
           }
         : {},
-      ping: mostraServer
+      ping: pingVero
+        ? {
+            ms: pingGioco.ms,
+            metodo: "gioco",
+            dettaglio: null,
+            ricerca: false,
+            storico: pingGioco.storico,
+            perdite: pingGioco.perdite == null ? 0 : pingGioco.perdite / 100,
+            tentativi: 1,
+          }
+        : mostraServer
         ? {
             ms: ping.ms,
             metodo: ping.metodo,
@@ -155,6 +194,10 @@ export function avviaPonte({ config, demo = false, giocoAperto = () => null, por
       nave: telemetriaViva ? ultimiDati.nave : null,
       armi: telemetriaViva ? ultimiDati.armi : null,
       personaggio: telemetriaViva ? ultimiDati.personaggio : null,
+      // Stato della partita (menu, caricamento, in gioco) e FPS, dalla 5.0
+      gioco: gioco
+        ? { stato: gioco.stato, menu: gioco.menu, fps: gioco.debug?.fps ?? null, fpsServer: gioco.debug?.fpsServer ?? null }
+        : null,
       nonForniti: telemetriaViva ? copertura.nonForniti() : [],
       eventi: registro.map(({ ora, evento }) => ({ ora, testo: testoEvento(evento, lingua) })),
     };

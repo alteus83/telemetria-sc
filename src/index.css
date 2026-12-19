@@ -435,3 +435,33 @@ svg text { font-family: var(--titoli); }
 .striscia .c-pilota .segmenti,
 .striscia .pilota-dati .dato:nth-child(-n + 3) { display: none; }
 .striscia .pilota-dati { margin-top: 0; }
+
+/* ---------- dati della 5.0: contratto e viaggio quantico ---------- */
+.c-contratto { flex: none; }
+.contratto-titolo { font-family: var(--titoli); font-size: 19px; color: #e2f7ff; letter-spacing: 0.04em; margin-bottom: 4px; }
+.contratto-obiettivo { font-size: 16px; color: var(--accento, #4fd8ff); margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.quantico { margin-top: 8px; padding: 6px 10px; border: 1px solid var(--bordo); border-left: 3px solid #4fd8ff; background: rgba(79, 216, 255, 0.06); }
+.quantico.stato-traveling { border-left-color: #b98cff; background: rgba(185, 140, 255, 0.08); }
+.quantico.stato-cooldown { border-left-color: var(--tenue); }
+.quantico-testa { display: flex; justify-content: space-between; gap: 10px; font-size: 15px; letter-spacing: 0.06em; }
+.quantico-testa b { color: #e2f7ff; }
+.quantico-testa span { color: var(--tenue); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.quantico-dati { display: grid; grid-template-columns: 1fr 1fr; column-gap: 14px; }
+.quantico-dati .dato { border: 0; }
+
+/* schermo verticale e striscia: il contratto prende il posto del registro eventi */
+.verticale .c-contratto, .striscia .c-contratto { grid-area: eventi; }
+.verticale .con-contratto .c-eventi, .striscia .con-contratto .c-eventi { display: none; }
+.striscia .contratto-titolo { font-size: 15px; }
+.striscia .contratto-obiettivo { font-size: 13px; }
+.striscia .c-contratto .dato { font-size: 13px; }
+/* sulla striscia, durante il viaggio quantico, il riquadro prende il posto della barra del boost */
+.striscia .c-sistemi:has(.quantico) .segmenti:not(.quantico .segmenti) { display: none; }
+.striscia .quantico { margin-top: 4px; padding: 3px 8px; }
+.striscia .quantico-testa { font-size: 12px; }
+.striscia .quantico .dato { font-size: 12px; padding: 0; }
+
+/* verticale: nel pannello pilota restano solo i dati principali (radiazioni, gravità e giurisdizione fuori) */
+.verticale .pilota-dati .secondario { display: none; }
+/* striscia: niente nome del giocatore nel titolo (non ci sta) */
+.striscia .nome-giocatore { display: none; }

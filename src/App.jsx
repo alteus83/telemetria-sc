@@ -4,7 +4,7 @@ import { calcolaTela } from "./tela.js";
 import { TESTI, ContestoLingua, useT, traduciRegione, linguaBrowser } from "./lingua.js";
 import {
   Cornice, Quadrante, Anello, Segmenti, NaveScudi, Bussola, NastroVerticale, Esagono, Targhetta,
-  GraficoPing, Battito, numero, distanza, durata, percento, trattino, impostaLocale,
+  GraficoPing, Battito, numero, distanza, distanzaLunga, contoAllaRovescia, durata, percento, trattino, impostaLocale,
 } from "./hud/strumenti.jsx";
 
 const SPIE = ["pwr", "wpn", "thr", "shld", "cool", "qdrv", "radr", "prox", "hit", "misl"];
@@ -46,9 +46,9 @@ function Luce({ nome, acceso }) {
 }
 
 // nd: testo "N/D" se il gioco non fornisce questo dato (vedi ponte/copertura.mjs)
-function Dato({ etichetta, valore, tono, nd = null }) {
+function Dato({ etichetta, valore, tono, nd = null, className = "" }) {
   return (
-    <div className="dato">
+    <div className={`dato ${className}`}>
       <span>{etichetta}</span>
       <b className={nd ? "tono-nd" : tono ? `tono-${tono}` : ""}>{nd ?? valore ?? trattino}</b>
     </div>
@@ -59,7 +59,7 @@ const tonoPing = (ms) => (ms == null ? "spento" : ms < 80 ? "ok" : ms < 150 ? "a
 
 // ---------------------------------------------------------------------------
 
-function Server({ server, ping, lingua }) {
+function Server({ server, ping, lingua, gioco }) {
   const T = useT();
   const perdita = ping.tentativi ? ping.perdite / ping.tentativi : null;
   // "rete" misura solo fino all'ingresso nella rete Google, non fino al server:
@@ -79,11 +79,13 @@ function Server({ server, ping, lingua }) {
           zone={[{ da: 0, a: 80, tono: "ok" }, { da: 80, a: 150, tono: "attenzione" }, { da: 150, a: 300, tono: "critico" }]}
         >
           <text x="110" y="128" className={`quadrante-numero tono-${tono}`}>{msPing ?? "---"}</text>
-          <text x="110" y="150" className="quadrante-unita">{ping.metodo && ping.metodo !== "icmp" && !soloRete ? T.msStimato : T.msPing}</text>
+          <text x="110" y="150" className="quadrante-unita">{ping.metodo && ping.metodo !== "icmp" && ping.metodo !== "gioco" && !soloRete ? T.msStimato : T.msPing}</text>
         </Quadrante>
         <div className="ping-lato">
           <Dato etichetta={T.persi} valore={ping.metodo ? percento(perdita) : trattino} tono={perdita > 0.05 ? "attenzione" : null} />
-          {soloRete ? (
+          {ping.metodo === "gioco" ? (
+            <Dato etichetta={T.fps} valore={gioco?.fps == null ? null : `${numero(gioco.fps)}${gioco.fpsServer != null ? ` · ${T.fpsServer} ${numero(gioco.fpsServer)}` : ""}`} />
+          ) : soloRete ? (
             <Dato etichetta={T.reteGoogle} valore={ping.ms == null ? null : `${ping.ms} ms`} />
           ) : (
             <Dato etichetta={T.verso} valore={ping.dettaglio ?? (server.ip ? T.serverParola : null)} />
@@ -103,6 +105,27 @@ function Server({ server, ping, lingua }) {
           <Dato etichetta={T.build} valore={server.build} />
         </div>
       )}
+    </Cornice>
+  );
+}
+
+function Contratto({ c }) {
+  const T = useT();
+  const [ora, setOra] = useState(() => Date.now());
+  useEffect(() => {
+    if (!c?.scadenza) return;
+    const t = setInterval(() => setOra(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [c?.scadenza]);
+  const restante = c?.scadenza ? (c.scadenza - ora) / 1000 : null;
+  return (
+    <Cornice titolo={T.contratto} extra={c.totali ? `${T.obiettivi} ${c.completati}/${c.totali}` : null} className="c-contratto">
+      <div className="contratto-titolo">{c.titolo ?? trattino}</div>
+      {c.obiettivo && <div className="contratto-obiettivo">› {c.obiettivo}</div>}
+      <div className="dati-colonna">
+        {c.committente && <Dato etichetta={T.committente} valore={c.committente} />}
+        {restante != null && <Dato etichetta={T.scade} valore={contoAllaRovescia(restante)} tono={restante < 300 ? "critico" : restante < 900 ? "attenzione" : null} />}
+      </div>
     </Cornice>
   );
 }
@@ -220,7 +243,31 @@ function Sistemi({ nave, nonForniti }) {
         <Anello rapporto={s?.scudi} etichetta={T.scudi} nd={nd("scudi")} />
       </div>
       <Segmenti rapporto={s?.boost?.riserva} etichetta={T.boost} nd={nd("boost")} />
+      <Quantico q={nave?.quantico} />
     </Cornice>
+  );
+}
+
+// Viaggio quantico: compare solo quando il motore quantico sta facendo qualcosa
+function Quantico({ q }) {
+  const T = useT();
+  const tr = useTr();
+  if (!q || !["ALIGNING", "TRAVELING", "COOLDOWN"].includes(q.stato)) return null;
+  const progresso = q.stato === "ALIGNING" ? Math.min(q.spool ?? 0, q.calibrazione ?? 0) : null;
+  return (
+    <div className={`quantico stato-${q.stato.toLowerCase()}`}>
+      <div className="quantico-testa">
+        <b>{T.quantico} · {tr(q.stato)}</b>
+        {q.destinazione && <span>→ {q.destinazione}</span>}
+      </div>
+      {q.stato === "TRAVELING" && (
+        <div className="quantico-dati">
+          <Dato etichetta={T.arrivo} valore={contoAllaRovescia(q.eta)} />
+          <Dato etichetta="" valore={distanzaLunga(q.distanza)} />
+        </div>
+      )}
+      {progresso != null && <Segmenti rapporto={progresso} etichetta={`${percento(q.spool)} · ${percento(q.calibrazione)}`} />}
+    </div>
   );
 }
 
@@ -262,7 +309,7 @@ function Personaggio({ p, nonForniti }) {
   const nd = useNd(nonForniti);
   const tr = useTr();
   return (
-    <Cornice titolo={T.pilota} extra={p ? (p.aria ? T.ariaOk : T.noAria) : null} className="c-pilota">
+    <Cornice titolo={p?.giocatore ? <>{T.pilota}<span className="nome-giocatore"> · {p.giocatore}</span></> : T.pilota} extra={p ? (p.luogo?.armistizio ? T.armistizio : p.aria ? T.ariaOk : T.noAria) : null} className="c-pilota">
       <div className="pilota-riga">
         <Anello rapporto={p?.salute?.rapporto} etichetta={T.salute} dimensione={84} nd={nd("salute")} />
         <Anello rapporto={p?.ossigeno?.rapporto} etichetta={T.ossigeno} dimensione={84} nd={nd("ossigeno")} />
@@ -273,9 +320,12 @@ function Personaggio({ p, nonForniti }) {
       <Segmenti rapporto={p?.sete?.rapporto} etichetta={T.sete} nd={nd("sete")} />
       <div className="dati-colonna pilota-dati">
         <Dato etichetta={T.temperatura} valore={p?.temperaturaEsterna == null ? null : `${numero(p.temperaturaEsterna, 1)} °C`} nd={nd("temperatura")} />
-        <Dato etichetta={T.radiazioni} valore={p?.radiazioni == null ? null : numero(p.radiazioni, 2)} />
-        <Dato etichetta={T.gravita} valore={p?.gravita == null ? null : `${numero(p.gravita, 2)} g`} />
+        <Dato etichetta={T.radiazioni} valore={p?.radiazioni == null ? null : numero(p.radiazioni, 2)} className="secondario" />
+        <Dato etichetta={T.gravita} valore={p?.gravita == null ? null : `${numero(p.gravita, 2)} g`} className="secondario" />
+        {p?.luogo?.percorso?.length > 0 && <Dato etichetta={T.luogo} valore={p.luogo.percorso.slice(-2).join(" › ")} />}
+        {p?.luogo?.giurisdizione && <Dato etichetta={T.giurisdizione} valore={p.luogo.giurisdizione} className="secondario" />}
         <Dato etichetta={T.posizione} valore={p ? `${tr(p.posizione)}${p.ruolo ? ` · ${tr(p.ruolo)}` : ""}` : null} nd={nd("posizione")} />
+        {p?.crimeStat > 0 && <Dato etichetta={T.crimeStat} valore={String(p.crimeStat)} tono="critico" />}
         <Dato etichetta="aUEC" valore={p?.auec == null ? null : numero(p.auec)} nd={nd("auec")} />
       </div>
     </Cornice>
@@ -312,6 +362,8 @@ export default function App() {
   else if (st?.gioco === false) avviso = { tono: "attenzione", testo: T.avvisi.chiuso };
   else if (st?.passphraseRifiutata) avviso = { tono: "critico", testo: T.avvisi.passphrase };
   else if (st && !st.telemetria) avviso = { tono: "attenzione", testo: T.avvisi.telemetria };
+  else if (dati?.gioco?.stato === "FRONT_END") avviso = { tono: "attenzione", testo: T.avvisi.menu };
+  else if (dati?.gioco?.stato === "LOADING") avviso = { tono: "attenzione", testo: T.avvisi.caricamento };
 
   return (
     <ContestoLingua.Provider value={T}>
@@ -351,9 +403,10 @@ export default function App() {
 
           {avviso && <div className={`avviso tono-bordo-${avviso.tono}`}>{avviso.testo}</div>}
 
-          <main className="cruscotto">
+          <main className={`cruscotto ${dati?.personaggio?.contratto ? "con-contratto" : ""}`}>
             <div className="colonna">
-              {dati && <Server server={dati.server} ping={dati.ping} lingua={lingua} />}
+              {dati && <Server server={dati.server} ping={dati.ping} lingua={lingua} gioco={dati.gioco} />}
+              {dati?.personaggio?.contratto && <Contratto c={dati.personaggio.contratto} />}
               {dati && <Eventi eventi={dati.eventi} />}
             </div>
             <Centro nave={nave} nonForniti={dati?.nonForniti} striscia={striscia} />

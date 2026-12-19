@@ -9,6 +9,8 @@
 // Non controlliamo velocità, velocità verticale, altitudine radar, prua, radiazioni e
 // gravità: lì lo 0 è un valore normale (nave ferma o atterrata, nello spazio) e non si
 // può distinguere da "non fornito".
+// Non controlliamo neanche l'altitudine: dalla 5.0 il gioco la manda solo vicino a un
+// pianeta, quindi nello spazio manca per davvero (si vede un trattino, non N/D).
 
 const positivo = (v) => typeof v === "number" && v > 0;
 const presente = (v) => v != null;
@@ -20,7 +22,6 @@ export const VOCI = {
   idrogeno: ["nave", (d) => positivo(d.nave.sistemi?.idrogeno)],
   quantum: ["nave", (d) => positivo(d.nave.sistemi?.quantum)],
   boost: ["nave", (d) => presente(d.nave.sistemi?.boost)],
-  altitudine: ["nave", (d) => d.nave.volo?.altitudine != null && d.nave.volo.altitudine !== 0],
   g: ["nave", (d) => presente(d.nave.volo?.g)],
   modalita: ["nave", (d) => presente(d.nave.modalita)],
   carrello: ["nave", (d) => presente(d.nave.carrello)],

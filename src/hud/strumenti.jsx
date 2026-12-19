@@ -23,6 +23,23 @@ export function distanza(m) {
   if (m == null) return trattino;
   return Math.abs(m) >= 10000 ? `${numero(m / 1000, 1)} km` : `${numero(m)} m`;
 }
+// Distanze del viaggio quantico (anche milioni di km)
+export function distanzaLunga(m) {
+  if (m == null) return trattino;
+  const a = Math.abs(m);
+  if (a >= 1e9) return `${numero(m / 1e9, 2)} Gm`;
+  if (a >= 1e6) return `${numero(m / 1e6, 1)} Mm`;
+  return distanza(m);
+}
+// Conto alla rovescia mm:ss (o h:mm:ss)
+export function contoAllaRovescia(secondi) {
+  if (secondi == null || !Number.isFinite(secondi)) return trattino;
+  const t = Math.max(0, Math.round(secondi));
+  const h = Math.floor(t / 3600);
+  const m = Math.floor((t % 3600) / 60);
+  const s = String(t % 60).padStart(2, "0");
+  return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${m}:${s}`;
+}
 export function durata(secondi) {
   if (secondi == null) return trattino;
   const h = Math.floor(secondi / 3600);

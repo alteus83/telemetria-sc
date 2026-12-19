@@ -79,6 +79,8 @@ export function categoriaDa(paroleModello, tipo) {
 }
 
 // Restituisce { nome, produttore, categoria }
+const primaParola = (t) => (t ? String(t).trim().split(/\s+/)[0].toLowerCase() : null);
+
 export function identificaNave({ name, class_name, manufacturer, type } = {}) {
   const grezzo = (name || class_name || "").trim();
   const tipo = type ? String(type).split("_").pop() : null;
@@ -96,7 +98,17 @@ export function identificaNave({ name, class_name, manufacturer, type } = {}) {
   while (p.length > 1 && /^\d{5,}$/.test(p.at(-1))) p = p.slice(0, -1);
   const modello = p.filter((x) => !SCARTA.has(x.toLowerCase()));
   const leggibile = (modello.length ? modello : p).join(" ");
-  // Se il gioco manda già un nome con spazi lo teniamo com'è (tolto solo il numero di serie)
-  const nome = /\s/.test(grezzo) && !grezzo.includes("_") ? grezzo.replace(/\s+\d{5,}$/, "") : leggibile;
-  return { nome, produttore, categoria: categoriaDa(modello.length ? modello : p, tipo) };
+  // Dalla 5.0 il gioco manda già il nome leggibile (es. "RSI Aurora Mk I MR"): lo teniamo,
+  // togliendo solo la sigla del costruttore all'inizio (è già scritto sotto) e il numero di serie.
+  const conSpazi = /\s/.test(grezzo) && !grezzo.includes("_");
+  const nome = conSpazi
+    ? grezzo.replace(/\s+\d{5,}$/, "").replace(/^(\S+)\s+(?=\S)/, (m, w) => (COSTRUTTORI[w.toUpperCase()] || primaParola(produttore) === w.toLowerCase() ? "" : m))
+    : leggibile;
+  // La sagoma si sceglie dal nome tecnico (class_name) quando c'è: è più affidabile
+  let perCategoria = modello.length ? modello : p;
+  if (class_name && class_name.trim() !== grezzo) {
+    const tecnico = parole(class_name.trim());
+    perCategoria = [...perCategoria, ...tecnico.filter((x) => !SCARTA.has(x.toLowerCase()))];
+  }
+  return { nome, produttore, categoria: categoriaDa(perCategoria, tipo) };
 }

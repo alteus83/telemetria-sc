@@ -16,6 +16,7 @@ import { WebSocketServer } from "ws";
 import { avviaLettoreLog } from "./gamelog.mjs";
 import { avviaMisuraPing } from "./ping.mjs";
 import { avviaTelemetria } from "./telemetria.mjs";
+import { leggiPassphraseGioco } from "./passphraseGioco.mjs";
 import { avviaDemo } from "./demo.mjs";
 import { creaCopertura } from "./copertura.mjs";
 import { testoEvento, linguaDiSistema } from "./eventi.mjs";
@@ -102,7 +103,8 @@ export function avviaPonte({ config, demo = false, giocoAperto = () => null, por
       portaDalLog: () => lettore.server.portaTelemetria,
       porteGioco,
       scrivi,
-      passphrase: cfg.passphrase ?? "",
+      // Prima quella salvata dal gioco nel profilo (sempre aggiornata), poi quella delle Impostazioni
+      passphrase: () => [leggiPassphraseGioco(cfg.cartellaCanale), cfg.passphrase ?? ""],
       onDati: riceviDati,
       onEvento: (evento) => {
         if (evento.k === "telemetriaOk") copertura.azzera(); // nuova sessione: si ricomincia a osservare

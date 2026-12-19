@@ -20,6 +20,8 @@ const MODELLI = {
   branch: /Branch:\s*(\S+)/i,
   changelist: /Changelist:\s*(\d+)/i,
   portaTelemetria: /Local services server is running on\s*([\d.]+):(\d+)/i,
+  // Dalla 5.0: righe <GameTelemetry> (es. "Client connected", "New telemetry passphrase made")
+  servizioTelemetria: /<GameTelemetry>/i,
   morte: /<Actor Death>/i,
 };
 
@@ -56,6 +58,7 @@ export function statoServerVuoto() {
     branch: null,
     changelist: null,
     portaTelemetria: null,
+    telemetriaNelLog: false, // il gioco ha scritto righe del servizio di telemetria (5.0)
     connessoDa: null,
   };
 }
@@ -110,7 +113,12 @@ export function analizzaRiga(riga, s, adesso = Date.now()) {
   }
   if ((m = riga.match(MODELLI.portaTelemetria))) {
     s.portaTelemetria = Number(m[2]);
+    s.telemetriaNelLog = true;
     return { k: "portaTelemetria", p: { porta: m[2] } };
+  }
+  if (MODELLI.servizioTelemetria.test(riga)) {
+    s.telemetriaNelLog = true;
+    return null;
   }
   if (!s.branch && (m = riga.match(MODELLI.branch))) {
     s.branch = m[1];

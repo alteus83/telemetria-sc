@@ -10,6 +10,7 @@ import grpc from "@grpc/grpc-js";
 import protoLoader from "@grpc/proto-loader";
 import { identificaNave } from "./navi.mjs";
 import { creaEsploratore } from "./esploratore.mjs";
+import { apriFlussoGrezzo } from "./flussoGrezzo.mjs";
 
 const cartella = path.dirname(fileURLToPath(import.meta.url));
 const NON_VALIDO = 1e30; // il gioco usa 3.4e38 per "valore non disponibile"
@@ -420,10 +421,34 @@ export function normalizzaFrame(f) {
 // porteGioco: funzione che restituisce le porte su cui il gioco sta ascoltando
 // (trovate da Windows): le proviamo insieme a quelle note.
 // attesaDati: quanti ms aspettare i primi dati da una porta prima di passare alla successiva.
+// Intestazioni della risposta del gioco in breve (per il registro)
+function descriviIntestazioni(h) {
+  if (!h) return "nessuna intestazione";
+  const utili = Object.entries(h).filter(([k]) => /^(:status|content-type|grpc-|content-encoding)/i.test(k) && k !== "grpc-message");
+  return utili.length ? utili.map(([k, v]) => `${k}=${v}`).join(", ") : "nessuna intestazione utile";
+}
+
 export function avviaTelemetria({
   host, porte, portaDalLog, porteGioco = () => [], onDati, onEvento, scrivi = () => {}, attesaDati = 8000,
   passphrase = "",
 }) {
+  // passphrase: un testo, oppure una funzione che restituisce le passphrase da provare
+  // (per esempio quella letta dal profilo del gioco e quella scritta nelle Impostazioni).
+  const candidatiPassphrase = () => {
+    const v = typeof passphrase === "function" ? passphrase() : passphrase;
+    return [...new Set((Array.isArray(v) ? v : [v]).map((x) => String(x ?? "").trim()).filter(Boolean))];
+  };
+  let indicePp = 0;
+  const passphraseAttuale = () => {
+    const c = candidatiPassphrase();
+    return c.length ? c[indicePp % c.length] : "";
+  };
+  // Due modi di leggere i dati: "grpc" (libreria @grpc/grpc-js) e "diretto" (flussoGrezzo.mjs,
+  // come il client ufficiale). Se uno resta muto si prova l'altro; quello che funziona si tiene.
+  let modo = "grpc";
+  let modoBuono = null;
+  let tentativiMuti = 0;
+  const modiSegnalati = new Set();
   const esploratore = creaEsploratore({ definizione, tipo: "TelemetryStreamResponse", scrivi });
   const ServizioFlusso = servizioConOsservatore((buf) => esploratore.osserva(buf));
   let passphraseSegnalata = false;
@@ -464,22 +489,56 @@ export function avviaTelemetria({
   function collega() {
     if (fermato) return;
     const porta = prossimaPorta();
+    const pp = passphraseAttuale();
+    const modoUsato = modo;
     client?.close();
-    client = new ServizioFlusso(`${host}:${porta}`, grpc.credentials.createInsecure());
-    chiamata = client.TelemetryStream({}, metadatiPassphrase(passphrase));
+    client = null;
+    if (modoUsato === "diretto") {
+      chiamata = apriFlussoGrezzo({
+        host,
+        porta,
+        percorso: `/${NOME_SERVIZIO}/TelemetryStream`,
+        passphrase: pp,
+        decodifica: (buf) => definizione[NOME_SERVIZIO].TelemetryStream.responseDeserialize(buf),
+        osserva: (buf) => esploratore.osserva(buf),
+      });
+    } else {
+      client = new ServizioFlusso(`${host}:${porta}`, grpc.credentials.createInsecure());
+      chiamata = client.TelemetryStream({}, metadatiPassphrase(pp));
+    }
+    const questa = chiamata;
+    let intestazioniRisposta = null;
+    chiamata.on("metadata", (m) => {
+      intestazioniRisposta = typeof m?.getMap === "function" ? m.getMap() : m;
+    });
     let ricevuto = false;
     let ultimaAttivita = Date.now();
 
     // Sorveglianza: una porta che accetta la connessione ma non manda dati non deve
     // bloccare tutto. Dopo un po' la esaminiamo, lo scriviamo nel registro e passiamo oltre.
     const sorveglia = setInterval(() => {
-      const limite = ricevuto ? 10000 : porta === portaConfermata ? 60000 : attesaDati;
+      const limite = ricevuto ? 10000 : porta === portaConfermata ? (tentativiMuti < 6 ? 12000 : 60000) : attesaDati;
       if (Date.now() - ultimaAttivita < limite) return;
       clearInterval(sorveglia);
       const motivo = ricevuto ? "dati interrotti" : `connessione aperta ma nessun dato in ${Math.round(limite / 1000)} s`;
+      if (!ricevuto) {
+        tentativiMuti += 1;
+        const altro = modoUsato === "grpc" ? "diretto" : "grpc";
+        // La prima volta che un modo resta muto scriviamo cosa ha risposto il gioco
+        if (!modiSegnalati.has(modoUsato)) {
+          modiSegnalati.add(modoUsato);
+          scrivi(
+            `Telemetria: porta ${porta}: collegamento aperto (modo ${modoUsato}) ma nessun dato in ${Math.round(limite / 1000)} s; ` +
+              `risposta del gioco: ${descriviIntestazioni(intestazioniRisposta)}` +
+              (questa?.byte != null ? `; byte ricevuti: ${questa.byte}` : "") +
+              (modoBuono ? "" : `. Provo il modo ${altro}`)
+          );
+        }
+        if (!modoBuono) modo = altro;
+      }
       if (!ricevuto && !diagnosticate.has(porta)) {
         diagnosticate.add(porta);
-        diagnosticaPorta(host, porta, passphrase)
+        diagnosticaPorta(host, porta, pp)
           .then((d) => {
             scrivi(`Telemetria: porta ${porta}: ${motivo}; ${d.testo}`);
             if (d.tipo === "telemetria") {
@@ -504,6 +563,11 @@ export function avviaTelemetria({
       pacchetti += 1;
       if (!ricevuto) {
         ricevuto = true;
+        tentativiMuti = 0;
+        if (modoBuono !== modoUsato) {
+          modoBuono = modoUsato;
+          scrivi(`Telemetria: dati ricevuti dalla porta ${porta} (modo ${modoUsato})`);
+        }
         indice -= 1; // restiamo su questa porta ai prossimi tentativi
         onEvento?.({ k: "telemetriaOk", p: { porta } });
       }
@@ -555,18 +619,21 @@ export function avviaTelemetria({
         if (!passphraseSegnalata) {
           passphraseSegnalata = true;
           scrivi(
-            String(passphrase ?? "").trim()
+            pp
               ? `Telemetria: porta ${porta}: il gioco ha RIFIUTATO la passphrase (${motivo}). Ricopiala dalle opzioni del gioco (FOIP → Game Telemetry Passphrase) nelle Impostazioni`
               : `Telemetria: porta ${porta}: il gioco chiede la PASSPHRASE (${motivo}). Copiala dalle opzioni del gioco (FOIP → Game Telemetry Passphrase) e incollala nelle Impostazioni`
           );
         }
+        indicePp += 1; // al prossimo tentativo proviamo l'altra passphrase (profilo del gioco o Impostazioni)
         riprova("passphrase");
         return;
       }
       // La porta confermata non risponde più (gioco chiuso o riavviato): ricominciamo a cercare.
       if (porta === portaConfermata && /ECONNREFUSED|UNAVAILABLE/i.test(motivo)) portaConfermata = null;
-      if (!ricevuto && giaSegnalate.get(porta) !== motivo) {
-        giaSegnalate.set(porta, motivo);
+      // (senza l'orario che la libreria aggiunge al messaggio, altrimenti si ripeterebbe ogni volta)
+      const chiave = motivo.replace(/\s*\(\d{4}-\d\d-\d\dT[^)]*\)/g, "");
+      if (!ricevuto && giaSegnalate.get(porta) !== chiave) {
+        giaSegnalate.set(porta, chiave);
         scrivi(`Telemetria: porta ${porta} non risponde (${motivo})`);
         // La porta è aperta ma la risposta non è quella attesa: guardiamo cosa c'è dietro.
         if (!/ECONNREFUSED/i.test(motivo) && !diagnosticate.has(porta)) {

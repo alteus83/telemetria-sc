@@ -102,8 +102,10 @@ Nella 5.0 il gioco ha nelle opzioni (sezione **FOIP**) le voci della telemetria:
 - **Game Telemetry Debug Info**: **Yes**, così il ping è quello **vero** misurato dal gioco;
 - **Game Telemetry Actions**: può restare **No** (l'app legge soltanto, non comanda il gioco);
 - **Local Services Access**: **Local Only** (solo questo PC);
-- **Game Telemetry Passphrase**: copiala **uguale** nelle Impostazioni dell'app, voce
-  **Passphrase della telemetria**. Se premi *Regenerate* nel gioco la frase cambia e va ricopiata.
+- **Game Telemetry Passphrase**: l'app la **legge da sola** dal profilo del gioco
+  (`LIVE\USER\Client\…\Profiles\default\attributes.xml`), come fa StarDeck, anche dopo un
+  *Regenerate*. Scriverla nelle Impostazioni (voce **Passphrase della telemetria**) serve solo se
+  compare l'avviso **PASSPHRASE**.
 
 Se la passphrase manca o è diversa, la schermata mostra l'avviso **PASSPHRASE** e il registro
 dice se il gioco la chiede o l'ha rifiutata. L'app la manda come indicato nello schema
@@ -119,6 +121,12 @@ ufficiale del gioco (`authorization: Bearer <passphrase>`).
 - **Luogo**, giurisdizione, zona di armistizio, **CrimeStat** e nome del giocatore nel pannello PILOTA.
 - Avviso quando sei nel **menu principale** o in **caricamento**.
 - Il nome della nave arriva già leggibile dal gioco (es. *Aurora Mk I MR*).
+
+**Due modi di leggere i dati.** Su alcuni PC il gioco accetta il collegamento ma non manda dati
+alla libreria gRPC usata dall'app. In quel caso, dopo pochi secondi, l'app passa da sola a un
+secondo modo (**diretto**) che fa la richiesta esattamente come il client ufficiale, e tiene quello
+che funziona. Il registro lo dice (*"dati ricevuti … (modo diretto)"*) e, se un modo resta muto,
+scrive anche cosa ha risposto il gioco.
 
 Se una versione futura del gioco manda dati che l'app non conosce ancora, li scrive nel
 registro con righe *"Telemetria: dato nuovo (non ancora nel cruscotto)"*.

@@ -60,8 +60,10 @@ After pressing **Enable telemetry in game**, fully close the RSI Launcher (also 
 the clock) and restart the game. Data arrives **only when your character is in the game**.
 
 **Star Citizen 5.0:** in the game's options (Comms, FOIP, VR & Head Tracking) set *Game Telemetry* and
-*Game Telemetry Debug Info* to **Yes**, keep *Local Services Access* on **Local Only**, and copy the
-*Game Telemetry Passphrase* into Settings. A missing or wrong passphrase shows a **PASSPHRASE** warning.
+*Game Telemetry Debug Info* to **Yes**, keep *Local Services Access* on **Local Only**. The app reads the *Game Telemetry Passphrase* from the
+game profile by itself (like StarDeck); typing it in Settings is only a fallback. If the game accepts
+the connection but sends nothing through the gRPC library, the app switches by itself to a direct
+HTTP/2 reader that asks exactly like the official client. A missing or wrong passphrase shows a **PASSPHRASE** warning.
 With Debug Info on, the ping shown is the **real** one measured by the game (**FROM THE GAME**), with
 client and server FPS. The display also shows quantum travel (destination, ETA, distance), the tracked
 contract, location, jurisdiction, armistice zone and CrimeStat. Fields a future game version adds are

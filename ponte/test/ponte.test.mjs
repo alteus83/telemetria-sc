@@ -608,3 +608,94 @@ test("5.0: il gioco senza passphrase pronta e i troppi tentativi non bloccano la
   assert.ok(dati > 0, righe.join("\n"));
   assert.equal(stato.passphraseRifiutata, false);
 });
+
+// Finto gioco "5.0" come sul PC dell'utente: accetta il collegamento ma resta MUTO con la
+// libreria gRPC (che annuncia di saper ricevere dati compressi) e risponde solo a una
+// richiesta fatta come il client ufficiale. Le risposte sono compresse con gzip se richiesto.
+async function giocoSchizzinoso({ compresso = false } = {}) {
+  const def = definizioneTelemetria();
+  const pkg = grpc.loadPackageDefinition(def).sc.game.telemetry.v1;
+  const opzioni = compresso ? { "grpc.default_compression_algorithm": 2 } : {};
+  const srv = new grpc.Server(opzioni);
+  srv.addService(pkg.GameTelemetryService.service, {
+    TelemetryStream(call) {
+      if (call.metadata.get("authorization")[0] !== "Bearer guide-magma-sierra") {
+        return call.emit("error", { code: grpc.status.UNAUTHENTICATED, details: "Missing or wrong telemetry passphrase" });
+      }
+      // la libreria gRPC si presenta come "grpc-node-js": con lei il finto gioco resta muto
+      if (!compresso && String(call.metadata.get("user-agent")[0] ?? "").includes("grpc-node")) return;
+      const t = setInterval(() => call.write({ actor: { state: { uec_balance: 77, player_name: "Pilota" } }, game: { state: "GAME_STATE_IN_GAME" } }), 30);
+      call.on("cancelled", () => clearInterval(t));
+    },
+    ListTriggerableActions(_c, cb) { cb(null, { actions: [] }); },
+    TriggerGameAction(_c, cb) { cb(null, {}); },
+  });
+  const porta = await new Promise((ok, ko) =>
+    srv.bindAsync("127.0.0.1:0", grpc.ServerCredentials.createInsecure(), (e, p) => (e ? ko(e) : ok(p)))
+  );
+  return { srv, porta, def };
+}
+
+test("Flusso diretto: legge i dati come il client ufficiale, anche compressi, e segnala la passphrase", async () => {
+  const { apriFlussoGrezzo } = await import("../flussoGrezzo.mjs");
+  for (const compresso of [false, true]) {
+    const { srv, porta, def } = await giocoSchizzinoso({ compresso });
+    const decodifica = (b) => def["sc.game.telemetry.v1.GameTelemetryService"].TelemetryStream.responseDeserialize(b);
+    const percorso = "/sc.game.telemetry.v1.GameTelemetryService/TelemetryStream";
+    const dati = await new Promise((ok, ko) => {
+      const f = apriFlussoGrezzo({ host: "127.0.0.1", porta, percorso, passphrase: "guide-magma-sierra", decodifica });
+      f.on("data", (d) => { f.cancel(); ok(d); });
+      f.on("error", ko);
+      setTimeout(() => ko(new Error("nessun dato")), 3000);
+    });
+    assert.equal(Number(dati.actor.state.uec_balance), 77, `compresso=${compresso}`);
+    const errore = await new Promise((ok) => {
+      const f = apriFlussoGrezzo({ host: "127.0.0.1", porta, percorso, passphrase: "sbagliata", decodifica });
+      f.on("error", ok);
+    });
+    assert.equal(errore.code, grpc.status.UNAUTHENTICATED);
+    srv.forceShutdown();
+  }
+});
+
+test("Telemetria: se il gioco resta muto con gRPC passa da sola al modo diretto", async () => {
+  const { srv, porta } = await giocoSchizzinoso();
+  const righe = [];
+  let ultimo = null;
+  const stato = avviaTelemetria({
+    host: "127.0.0.1", porte: [porta], portaDalLog: () => null, attesaDati: 1000,
+    passphrase: () => [null, "guide-magma-sierra"],
+    onDati: (d) => (ultimo = d), onEvento: () => {}, scrivi: (t) => righe.push(t),
+  });
+  await new Promise((r) => setTimeout(r, 5000));
+  stato.ferma();
+  srv.forceShutdown();
+  assert.equal(ultimo?.personaggio?.auec, 77, righe.join("\n"));
+  assert.ok(righe.some((t) => t.includes("modo diretto")), righe.join("\n"));
+  assert.ok(!righe.some((t) => t.includes("guide-magma-sierra")), "la passphrase non va nel registro");
+});
+
+test("Passphrase letta dal profilo del gioco (attributes.xml)", async () => {
+  const fs = await import("node:fs");
+  const os = await import("node:os");
+  const { leggiPassphraseGioco, passphraseDaXml } = await import("../passphraseGioco.mjs");
+  assert.equal(passphraseDaXml('<Attributes><Attr name="GameTelemetryPassphrase" value=" guide-magma-sierra "/></Attributes>'), "guide-magma-sierra");
+  assert.equal(passphraseDaXml('<Attributes><Attr name="GameTelemetryPassphrase" value="  "/></Attributes>'), null);
+  assert.equal(passphraseDaXml('<Attributes><Attr name="GameTelemetryPassphrase" value="pilot-é"/></Attributes>'), null);
+  assert.equal(passphraseDaXml('<Attributes><Attr name="AltraCosa" value="x"/></Attributes>'), null);
+  assert.equal(passphraseDaXml('<Attr value="a&amp;b" name="GameTelemetryPassphrase"/>'), "a&b");
+  // Struttura delle cartelle come nel gioco (maiuscole e minuscole diverse)
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), "sc-"));
+  const live = path.join(base, "LIVE");
+  const vecchio = path.join(live, "USER", "Client", "0", "Profiles", "default");
+  const nuovo = path.join(live, "USER", "Client", "1", "profiles", "Default");
+  fs.mkdirSync(vecchio, { recursive: true });
+  fs.mkdirSync(nuovo, { recursive: true });
+  fs.writeFileSync(path.join(vecchio, "attributes.xml"), '<Attributes><Attr name="GameTelemetryPassphrase" value="vecchia-frase"/></Attributes>');
+  fs.utimesSync(path.join(vecchio, "attributes.xml"), new Date(2020, 0, 1), new Date(2020, 0, 1));
+  fs.writeFileSync(path.join(nuovo, "Attributes.xml"), '<Attributes><Attr name="GameTelemetryPassphrase" value="nuova-frase"/></Attributes>');
+  assert.equal(leggiPassphraseGioco(live), "nuova-frase"); // il profilo più recente vince
+  assert.equal(leggiPassphraseGioco(path.join(base, "PTU")), null);
+  assert.equal(leggiPassphraseGioco(null), null);
+  fs.rmSync(base, { recursive: true, force: true });
+});

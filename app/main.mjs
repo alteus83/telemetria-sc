@@ -12,6 +12,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { avviaPonte } from "../ponte/server.mjs";
 import { avviaControlloGioco } from "../ponte/processo.mjs";
+import { leggiPassphraseGioco } from "../ponte/passphraseGioco.mjs";
 import { creaArchivio, percorsoGameLog, normalizzaCartella, canaleDaLogRecente } from "./impostazioni.mjs";
 import { creaAggiornamenti } from "./aggiornamenti.mjs";
 import { statoTelemetriaGioco, attivaTelemetriaGioco } from "./telemetria-gioco.mjs";
@@ -77,8 +78,12 @@ function configPonte() {
     intervalloPing: 2000,
     aggiornamentiAlSecondo: 10,
     passphrase: imp.passphrase ?? "",
+    // Cartella LIVE o PTU: da qui il ponte legge la passphrase salvata dal gioco nel profilo
+    cartellaCanale: cartellaCanale(),
   };
 }
+
+const cartellaCanale = () => (imp.cartellaGioco ? path.join(imp.cartellaGioco, imp.versione || "LIVE") : null);
 
 // ---------------------------------------------------------------------------
 // Avvio
@@ -352,6 +357,8 @@ async function datiPerImpostazioni() {
       ...(await statoTelemetriaGioco(imp)),
       // Il Game.log dell'ultimo avvio dice se il gioco ha aperto la porta della telemetria
       portaNelLog: server.portaTelemetria ?? null,
+      telemetriaNelLog: !!server.telemetriaNelLog,
+      passphraseDalGioco: !!leggiPassphraseGioco(cartellaCanale()),
       ricevuta: !!ponte?.sorgenti()?.telemetria?.connesso,
       passphraseRifiutata: !!ponte?.sorgenti()?.telemetria?.passphraseRifiutata,
     },

@@ -14,9 +14,9 @@ const TESTI = {
     telemetria: "TELEMETRIA DEL GIOCO", variabile: "Variabile di Windows", fileCfg: "File user.cfg",
     ultimoAvvio: "Ultimo avvio del gioco", ricevuti: "Dati ricevuti ora", attiva: "ATTIVA TELEMETRIA NEL GIOCO",
     passphraseStato: "Passphrase", passphraseEtichetta: "Passphrase della telemetria (dalla 5.0)",
-    passphraseInfo: "Nel gioco: Opzioni → FOIP → Game Telemetry Passphrase (selezionala per copiarla), poi incollala qui con Ctrl+V. Si salva da sola.",
+    passphraseInfo: "Di solito non serve: l'app legge da sola la passphrase dal profilo del gioco. Scrivila qui solo se compare l'avviso PASSPHRASE (nel gioco: Opzioni → Comms, FOIP → Game Telemetry Passphrase). Si salva da sola.",
     mostra: "Mostra", nascondi: "Nascondi",
-    ppRifiutata: "✗ rifiutata o mancante: incollala qui sotto", ppAccettata: "✓ accettata", ppImpostata: "impostata",
+    ppRifiutata: "✗ rifiutata o mancante: incollala qui sotto", ppAccettata: "✓ accettata", ppImpostata: "impostata", ppDalGioco: "letta dal profilo del gioco",
     ppVuota: "non impostata (serve dalla 5.0)",
     schermata: "SCHERMATA", monitor: "Monitor della schermata", schermoIntero: "Schermo intero",
     schermoInteroInfo: "Nella schermata: F11 attiva o disattiva, Esc esce dallo schermo intero.",
@@ -34,7 +34,7 @@ const TESTI = {
     pronta: (v) => `✓ versione ${v} pronta da installare`,
     impostata: "✓ impostata", nonImpostata: "✗ non impostata",
     pronto: "✓ pronto", daPreparare: "✗ da preparare",
-    attivaPorta: (p) => `✓ attiva (porta ${p})`, nonAttiva: "non attiva o gioco non avviato",
+    attivaPorta: (p) => `✓ attiva (porta ${p})`, attivaSenzaPorta: "✓ attiva", nonAttiva: "non attiva o gioco non avviato",
     si: "✓ sì", no: "no",
     scegliCartella: "Scegli la cartella di Star Citizen (quella che contiene LIVE e PTU).",
     logTrovato: (v) => `✓ Game.log trovato (${v})`,
@@ -56,9 +56,9 @@ const TESTI = {
     telemetria: "GAME TELEMETRY", variabile: "Windows variable", fileCfg: "user.cfg file",
     ultimoAvvio: "Last game start", ricevuti: "Data received now", attiva: "ENABLE TELEMETRY IN GAME",
     passphraseStato: "Passphrase", passphraseEtichetta: "Telemetry passphrase (from 5.0)",
-    passphraseInfo: "In game: Options → FOIP → Game Telemetry Passphrase (select it to copy it), then paste it here with Ctrl+V. It is saved automatically.",
+    passphraseInfo: "Usually not needed: the app reads the passphrase from the game profile by itself. Type it here only if the PASSPHRASE warning appears (in game: Options → Comms, FOIP → Game Telemetry Passphrase). It is saved automatically.",
     mostra: "Show", nascondi: "Hide",
-    ppRifiutata: "✗ refused or missing: paste it below", ppAccettata: "✓ accepted", ppImpostata: "set",
+    ppRifiutata: "✗ refused or missing: paste it below", ppAccettata: "✓ accepted", ppImpostata: "set", ppDalGioco: "read from the game profile",
     ppVuota: "not set (needed from 5.0)",
     schermata: "DISPLAY", monitor: "Display monitor", schermoIntero: "Full screen",
     schermoInteroInfo: "On the display: F11 toggles full screen, Esc exits full screen.",
@@ -76,7 +76,7 @@ const TESTI = {
     pronta: (v) => `✓ version ${v} ready to install`,
     impostata: "✓ set", nonImpostata: "✗ not set",
     pronto: "✓ ready", daPreparare: "✗ to be prepared",
-    attivaPorta: (p) => `✓ active (port ${p})`, nonAttiva: "not active or game not started",
+    attivaPorta: (p) => `✓ active (port ${p})`, attivaSenzaPorta: "✓ active", nonAttiva: "not active or game not started",
     si: "✓ yes", no: "no",
     scegliCartella: "Choose the Star Citizen folder (the one containing LIVE and PTU).",
     logTrovato: (v) => `✓ Game.log found (${v})`,
@@ -124,12 +124,15 @@ function mostraStato(d) {
   const t = d.telemetriaGioco ?? {};
   segno($("tVariabile"), t.variabile, T.impostata, T.nonImpostata, "—");
   segno($("tUserCfg"), t.userCfg, T.pronto, T.daPreparare);
-  segno($("tLog"), t.portaNelLog != null ? true : null, T.attivaPorta(t.portaNelLog), "", T.nonAttiva);
+  segno($("tLog"), t.portaNelLog != null || t.telemetriaNelLog ? true : null, t.portaNelLog != null ? T.attivaPorta(t.portaNelLog) : T.attivaSenzaPorta, "", T.nonAttiva);
   segno($("tRicevuta"), t.ricevuta, T.si, T.no);
   const pp = $("tPassphrase");
   if (t.passphraseRifiutata) {
     pp.className = "no";
     pp.textContent = T.ppRifiutata;
+  } else if (t.passphraseDalGioco) {
+    pp.className = t.ricevuta ? "ok" : "neutro";
+    pp.textContent = t.ricevuta ? T.ppAccettata : T.ppDalGioco;
   } else if (imp.passphrase) {
     pp.className = t.ricevuta ? "ok" : "neutro";
     pp.textContent = t.ricevuta ? T.ppAccettata : T.ppImpostata;

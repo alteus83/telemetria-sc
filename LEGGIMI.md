@@ -58,7 +58,9 @@ telemetria; le Impostazioni si aprono così:
 
 **Schermata minimale.** Non ha la cornice di Windows: si sposta **trascinando la striscia in
 alto** (quella con la scritta TELEMETRIA SC) e si allarga o si stringe tirando i bordi. L'app
-ricorda dove l'hai messa. In alto a destra ci sono **⚙ F2** (Impostazioni), **–** (riduci a
+ricorda dove l'hai messa (anche dopo averla chiusa o riavviato il PC); se quel monitor non c'è più,
+riparte in alto al centro del monitor scelto. Anche la finestra Impostazioni riapre dove l'hai
+lasciata, e si chiude da sola quando si apre la schermata. In alto a destra ci sono **⚙ F2** (Impostazioni), **–** (riduci a
 icona) e **✕** (chiude la schermata: l'app resta vicino all'orologio e la riapre col gioco).
 Mostra solo quello che i deck StarDeck non mostrano: ping con grafico e pacchetti persi, FPS,
 regione, tempo di connessione, shard, IP, versione del gioco e il registro degli eventi.

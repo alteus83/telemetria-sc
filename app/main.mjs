@@ -139,9 +139,8 @@ async function avvio() {
     giocoEraAperto = aperto === true;
     if (!imp.aperturaAutomatica) return;
     if (aperto) {
+      // Il gioco è partito: si apre la schermata e le Impostazioni si chiudono (si riaprono con F2 o ⚙).
       apriSchermata();
-      // Il gioco è partito: le Impostazioni non servono più (si riaprono con F2 o ⚙).
-      finestraImpostazioni?.close();
     } else if (aperto === false && eraAperto) {
       // Chiudiamo la schermata solo quando il gioco viene CHIUSO, non se era già chiuso
       // all'avvio dell'app (altrimenti sparirebbe la schermata appena aperta a mano).
@@ -260,16 +259,19 @@ const minimale = () => imp.vista !== "COMPLETA";
 // Misura di partenza della finestra minimale
 const MINIMALE = { larghezza: 1280, altezza: 360 };
 
-// Posizione della finestra minimale: quella ricordata (se sta ancora su un monitor collegato),
-// altrimenti in alto al centro del monitor scelto.
-function boundsMinimale() {
-  const salvati = imp.finestraMinimale;
-  if (salvati && screen.getAllDisplays().some((d) => {
+// Una posizione salvata vale solo se la finestra cade ancora su un monitor collegato
+// (il monitor potrebbe essere stato scollegato o cambiato di risoluzione).
+function posizioneValida(b) {
+  if (!b || ![b.x, b.y, b.width, b.height].every(Number.isFinite) || b.width < 200 || b.height < 120) return false;
+  return screen.getAllDisplays().some((d) => {
     const a = d.workArea;
-    return salvati.x + 60 > a.x && salvati.x < a.x + a.width - 60 && salvati.y >= a.y - 10 && salvati.y < a.y + a.height - 40;
-  })) {
-    return salvati;
-  }
+    return b.x + 60 > a.x && b.x < a.x + a.width - 60 && b.y >= a.y - 10 && b.y < a.y + a.height - 40;
+  });
+}
+
+// Posizione della finestra minimale: quella ricordata, altrimenti in alto al centro del monitor scelto.
+function boundsMinimale() {
+  if (posizioneValida(imp.finestraMinimale)) return imp.finestraMinimale;
   const a = monitorScelto().workArea;
   const width = Math.min(MINIMALE.larghezza, a.width);
   const height = Math.min(MINIMALE.altezza, a.height);
@@ -288,21 +290,44 @@ function posizionaSchermata() {
   if (imp.schermoIntero) finestraSchermata.setFullScreen(true);
 }
 
-// Ricorda dove l'utente ha messo la finestra minimale (salvata poco dopo l'ultimo spostamento)
-let timerPosizione = null;
-function ricordaPosizione() {
-  clearTimeout(timerPosizione);
-  timerPosizione = setTimeout(() => {
-    if (!finestraSchermata || !minimale() || finestraSchermata.isMinimized()) return;
-    imp = { ...imp, finestraMinimale: finestraSchermata.getBounds() };
-    archivio.salva(imp);
-  }, 800);
+// Ricorda dove l'utente ha messo una finestra (chiave: "finestraMinimale" o "finestraImpostazioni").
+// Si salva poco dopo l'ultimo spostamento, e comunque quando la finestra si chiude o l'app esce.
+const timerPosizione = {};
+function salvaPosizione(finestra, chiave) {
+  clearTimeout(timerPosizione[chiave]);
+  if (!finestra || finestra.isDestroyed() || finestra.isMinimized() || finestra.isMaximized() || finestra.isFullScreen()) return;
+  const b = finestra.getBounds();
+  const prima = imp[chiave];
+  if (prima && prima.x === b.x && prima.y === b.y && prima.width === b.width && prima.height === b.height) return;
+  imp = { ...imp, [chiave]: b };
+  archivio.salva(imp);
 }
+function ricordaPosizione(finestra, chiave) {
+  const salva = () => salvaPosizione(finestra, chiave);
+  const piuTardi = () => {
+    clearTimeout(timerPosizione[chiave]);
+    timerPosizione[chiave] = setTimeout(salva, 600);
+  };
+  finestra.on("moved", piuTardi);
+  finestra.on("move", piuTardi);
+  finestra.on("resize", piuTardi);
+  finestra.on("close", salva);
+  return salva;
+}
+let salvaPosizioneMinimale = null;
+let salvaPosizioneImpostazioni = null;
+app.on("before-quit", () => {
+  salvaPosizioneMinimale?.();
+  salvaPosizioneImpostazioni?.();
+});
 
 // ---------------------------------------------------------------------------
 // Finestra della schermata
 // ---------------------------------------------------------------------------
-function apriSchermata() {
+// chiudiImpostazioni: quando la schermata si apre, le Impostazioni non servono più
+// (si riaprono con F2 o ⚙). Non le chiudiamo se è proprio da lì che si cambia il tipo di schermata.
+function apriSchermata({ chiudiImpostazioni = true } = {}) {
+  if (chiudiImpostazioni) finestraImpostazioni?.close();
   if (finestraSchermata) {
     finestraSchermata.show();
     finestraSchermata.focus();
@@ -331,9 +356,11 @@ function apriSchermata() {
     // Non rubiamo il focus al gioco: la mostriamo senza attivarla.
     finestraSchermata.showInactive();
   });
+  // La posizione si comincia a ricordare solo dopo che la finestra è al suo posto
   if (piccola) {
-    finestraSchermata.on("moved", ricordaPosizione);
-    finestraSchermata.on("resize", ricordaPosizione);
+    finestraSchermata.once("show", () => {
+      if (finestraSchermata) salvaPosizioneMinimale = ricordaPosizione(finestraSchermata, "finestraMinimale");
+    });
   }
   // F11 = schermo intero sì/no, Esc = esci dallo schermo intero (F2 = Impostazioni è gestito dalla pagina)
   finestraSchermata.webContents.on("before-input-event", (evento, input) => {
@@ -350,6 +377,7 @@ function apriSchermata() {
   finestraSchermata.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   finestraSchermata.on("closed", () => {
     finestraSchermata = null;
+    salvaPosizioneMinimale = null;
   });
 }
 
@@ -357,7 +385,7 @@ function apriSchermata() {
 function riapriSchermata() {
   if (!finestraSchermata) return;
   const vecchia = finestraSchermata;
-  vecchia.once("closed", () => apriSchermata());
+  vecchia.once("closed", () => apriSchermata({ chiudiImpostazioni: false }));
   vecchia.close();
 }
 
@@ -374,9 +402,9 @@ function apriImpostazioni() {
     finestraImpostazioni.focus();
     return;
   }
+  const ricordata = posizioneValida(imp.finestraImpostazioni) ? imp.finestraImpostazioni : { width: 580, height: 860 };
   finestraImpostazioni = new BrowserWindow({
-    width: 580,
-    height: 860,
+    ...ricordata,
     resizable: true,
     minWidth: 420,
     title: T().titoloImpostazioni,
@@ -391,9 +419,11 @@ function apriImpostazioni() {
     },
   });
   finestraImpostazioni.loadFile(path.join(cartella, "impostazioni.html"));
+  salvaPosizioneImpostazioni = ricordaPosizione(finestraImpostazioni, "finestraImpostazioni");
   finestraImpostazioni.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   finestraImpostazioni.on("closed", () => {
     finestraImpostazioni = null;
+    salvaPosizioneImpostazioni = null;
   });
 }
 

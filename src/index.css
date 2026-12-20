@@ -465,3 +465,38 @@ svg text { font-family: var(--titoli); }
 .verticale .pilota-dati .secondario { display: none; }
 /* striscia: niente nome del giocatore nel titolo (non ci sta) */
 .striscia .nome-giocatore { display: none; }
+
+/* ---------- finestra minimale (1280×360): server + registro ----------
+   La finestra non ha la cornice di Windows: si sposta trascinando la testata. */
+.minimale { padding: 6px 12px 10px; gap: 8px; }
+.minimale .testata { grid-template-columns: 1fr auto; height: 36px; -webkit-app-region: drag; }
+.minimale .testata::after { display: none; }
+.minimale .testata button { -webkit-app-region: no-drag; }
+.minimale .logo { font-size: 18px; }
+.minimale .distintivo { font-size: 11px; padding: 2px 9px; }
+.minimale .testata-dx { gap: 16px; font-size: 11px; }
+.minimale .orologio { font-size: 20px; }
+.minimale .pulsante-impostazioni { padding: 3px 8px; }
+.minimale .pulsante-impostazioni svg { width: 16px; height: 16px; }
+.pulsanti-finestra { display: inline-flex; gap: 4px; }
+.pulsanti-finestra button {
+  width: 30px; height: 26px; cursor: pointer; font-size: 15px; line-height: 1;
+  background: rgba(79, 216, 255, 0.08); color: var(--tenue); border: 1px solid var(--bordo);
+}
+.pulsanti-finestra button:hover { color: var(--testo); border-color: var(--accento); }
+.pulsanti-finestra button.chiudi:hover { color: #fff; background: var(--critico); border-color: var(--critico); }
+.pulsanti-finestra button:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+/* l'avviso sta sopra la testata, al centro, per non rubare altezza */
+.minimale .avviso { position: absolute; top: 8px; left: 290px; right: 540px; width: auto; font-size: 12px; padding: 5px 14px; z-index: 5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.minimale .cruscotto { grid-template-columns: 660px minmax(0, 1fr); gap: 12px; }
+.minimale .cornice { padding: 10px 14px; min-height: 0; overflow: hidden; }
+.minimale .cornice-titolo { margin-bottom: 4px; font-size: 14px; }
+.minimale .c-server .cornice-corpo { display: grid; grid-template-columns: 380px 1fr; gap: 18px; align-items: center; height: calc(100% - 22px); }
+.minimale .ping-zona { margin: -4px 0 0; gap: 10px; }
+.minimale .c-server .quadrante { width: 200px; height: 200px; flex: none; }
+.minimale .grafico { height: 92px; }
+.minimale .dato { font-size: 15px; padding: 2px 0; }
+.minimale .c-eventi .cornice-corpo { height: calc(100% - 22px); overflow: hidden; }
+.minimale .registro { font-size: 14px; }
+.minimale .registro li { padding: 2px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

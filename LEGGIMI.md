@@ -44,8 +44,9 @@ Non serve installare nient'altro (niente Node.js, niente comandi).
 | **AUTOMATICA / LIVE / PTU** | Con **AUTOMATICA** (predefinita) l'app capisce da sola se hai avviato la LIVE o la PTU guardando da quale cartella parte il gioco, e legge il `Game.log` giusto. LIVE o PTU servono solo per forzarne una |
 | **Cartella del gioco** | Quella che contiene `LIVE` e `PTU` (es. `C:\Giochi\StarCitizen`). Con la scelta automatica viene aggiornata da sola all'avvio del gioco; altrimenti premi **Sfoglia…** |
 | **Attiva telemetria nel gioco** | Fa da solo i passi del punto 3 (variabile di Windows e `user.cfg`, con copia di sicurezza) |
-| **Monitor** | Su quale schermo aprire la schermata |
-| **Schermo intero** | Nella schermata: **F11** attiva/disattiva, **Esc** esce dallo schermo intero |
+| **MINIMALE / COMPLETA** | Tipo di schermata. **MINIMALE** (predefinita): una finestra orizzontale piccola (1280×360) con server, ping e registro eventi. **COMPLETA**: tutto il cruscotto sul monitor scelto. Cambiando la scelta, la schermata aperta si riapre da sola nella nuova forma |
+| **Monitor** | Su quale schermo aprire la schermata (nella minimale: dove compare la prima volta) |
+| **Schermo intero** | Solo per la schermata COMPLETA: **F11** attiva/disattiva, **Esc** esce dallo schermo intero |
 | **Passphrase della telemetria** | Solo per il gioco 5.0 (e PTU): la frase segreta che scrivi nelle opzioni di telemetria del gioco. Va scritta **uguale** qui. Con il pulsante a forma di occhio la vedi per controllarla. Non viene mai scritta nel registro |
 | **Lingua** | AUTOMATICA (quella di Windows), ITALIANO o ENGLISH: vale per schermata, Impostazioni e menu |
 
@@ -55,7 +56,14 @@ telemetria; le Impostazioni si aprono così:
 - tasto destro sull'icona vicino all'orologio → **Impostazioni…** (su Windows 11 l'icona può
   essere nascosta sotto la freccetta **^**).
 
-Al centro del cruscotto c'è una **sagoma stilizzata** della nave, scelta in base al tipo di nave
+**Schermata minimale.** Non ha la cornice di Windows: si sposta **trascinando la striscia in
+alto** (quella con la scritta TELEMETRIA SC) e si allarga o si stringe tirando i bordi. L'app
+ricorda dove l'hai messa. In alto a destra ci sono **⚙ F2** (Impostazioni), **–** (riduci a
+icona) e **✕** (chiude la schermata: l'app resta vicino all'orologio e la riapre col gioco).
+Mostra solo quello che i deck StarDeck non mostrano: ping con grafico e pacchetti persi, FPS,
+regione, tempo di connessione, shard, IP, versione del gioco e il registro degli eventi.
+
+Al centro del cruscotto completo c'è una **sagoma stilizzata** della nave, scelta in base al tipo di nave
 (caccia, caccia pesante, piccola, media, grande, mezzo di terra, moto): sono disegni originali
 dell'app, non immagini ufficiali. Il nome tecnico mandato dal gioco (es. `MRAI_GUARDIAN_9764…`)
 diventa un nome leggibile (**GUARDIAN**, costruttore **Mirai**).

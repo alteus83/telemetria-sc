@@ -42,7 +42,8 @@ it in Settings → **Language**.
 | **AUTOMATIC / LIVE / PTU** | AUTOMATIC (default) detects which version you started; LIVE/PTU force one |
 | **Game folder** | The one containing `LIVE` and `PTU`. Found automatically; otherwise **Browse…** |
 | **Enable telemetry in game** | Sets the Windows variable and the `user.cfg` lines (with a backup copy) |
-| **Monitor** / **Full screen** | Where to show the display. On the display: **F11** full screen, **Esc** exits |
+| **MINIMAL / FULL** | Display type. **MINIMAL** (default): a small horizontal window (1280×360) with server, ping and event log; it has no Windows frame, drag its top bar to move it, it remembers where you put it. **FULL**: the whole cockpit on the chosen monitor |
+| **Monitor** / **Full screen** | Where to show the display. Full screen applies to the FULL display only: **F11** full screen, **Esc** exits |
 | **Telemetry passphrase** | Game 5.0 / PTU only: the same passphrase you set in the game's telemetry options. Never written to the log |
 | **Language** | AUTOMATIC / ITALIANO / ENGLISH |
 

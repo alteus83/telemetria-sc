@@ -16,10 +16,13 @@ function useTr() {
   return (v) => (v ? T.stati[v] ?? v : trattino);
 }
 
+// Finestra minimale (server + registro): l'app la apre con ?vista=minimale
+const VISTA_MINIMALE = new URLSearchParams(window.location.search).get("vista") === "minimale";
+
 function useScala() {
-  const [s, setS] = useState(() => calcolaTela(window.innerWidth, window.innerHeight));
+  const [s, setS] = useState(() => calcolaTela(window.innerWidth, window.innerHeight, VISTA_MINIMALE));
   useEffect(() => {
-    const calcola = () => setS(calcolaTela(window.innerWidth, window.innerHeight));
+    const calcola = () => setS(calcolaTela(window.innerWidth, window.innerHeight, VISTA_MINIMALE));
     calcola();
     window.addEventListener("resize", calcola);
     return () => window.removeEventListener("resize", calcola);
@@ -336,7 +339,7 @@ function Personaggio({ p, nonForniti }) {
 
 export default function App() {
   const { dati, collegato } = usePonte();
-  const { scala, verticale, striscia, larghezza, altezza } = useScala();
+  const { scala, verticale, striscia, minimale, larghezza, altezza } = useScala();
   // F2 = Impostazioni (solo dentro l'app per Windows)
   useEffect(() => {
     if (!window.telemetriaApp) return;
@@ -369,7 +372,7 @@ export default function App() {
     <ContestoLingua.Provider value={T}>
       <div className="schermo">
         <div
-          className={`scena ${verticale ? "verticale" : ""} ${striscia ? "striscia" : ""}`}
+          className={`scena ${verticale ? "verticale" : ""} ${striscia ? "striscia" : ""} ${minimale ? "minimale" : ""}`}
           style={{ width: larghezza, height: altezza, transform: `translate(-50%, -50%) scale(${scala})` }}
         >
           <header className="testata">
@@ -378,7 +381,7 @@ export default function App() {
               {st?.versione && <span className="distintivo">{st.versione}</span>}
               {dati?.demo && <span className="distintivo demo">DEMO</span>}
             </div>
-            <Bussola prua={nave?.volo?.prua ?? null} cardinali={T.cardinali} />
+            {!minimale && <Bussola prua={nave?.volo?.prua ?? null} cardinali={T.cardinali} />}
             <div className="testata-dx">
               {st?.gioco != null && <Luce nome={T.gioco} acceso={st.gioco} />}
               <Luce nome={T.log} acceso={!!st?.log} />
@@ -398,24 +401,37 @@ export default function App() {
                   <span>F2</span>
                 </button>
               )}
+              {minimale && window.telemetriaApp?.chiudi && (
+                <span className="pulsanti-finestra">
+                  <button type="button" title={T.riduci} aria-label={T.riduci} onClick={() => window.telemetriaApp.riduci()}>–</button>
+                  <button type="button" className="chiudi" title={T.chiudi} aria-label={T.chiudi} onClick={() => window.telemetriaApp.chiudi()}>✕</button>
+                </span>
+              )}
             </div>
           </header>
 
           {avviso && <div className={`avviso tono-bordo-${avviso.tono}`}>{avviso.testo}</div>}
 
-          <main className={`cruscotto ${dati?.personaggio?.contratto ? "con-contratto" : ""}`}>
-            <div className="colonna">
+          {minimale ? (
+            <main className="cruscotto">
               {dati && <Server server={dati.server} ping={dati.ping} lingua={lingua} gioco={dati.gioco} />}
-              {dati?.personaggio?.contratto && <Contratto c={dati.personaggio.contratto} />}
               {dati && <Eventi eventi={dati.eventi} />}
-            </div>
-            <Centro nave={nave} nonForniti={dati?.nonForniti} striscia={striscia} />
-            <div className="colonna">
-              <Sistemi nave={nave} nonForniti={dati?.nonForniti} />
-              <Armi armi={dati?.armi ?? null} nonForniti={dati?.nonForniti} />
-              <Personaggio p={dati?.personaggio ?? null} nonForniti={dati?.nonForniti} />
-            </div>
-          </main>
+            </main>
+          ) : (
+            <main className={`cruscotto ${dati?.personaggio?.contratto ? "con-contratto" : ""}`}>
+              <div className="colonna">
+                {dati && <Server server={dati.server} ping={dati.ping} lingua={lingua} gioco={dati.gioco} />}
+                {dati?.personaggio?.contratto && <Contratto c={dati.personaggio.contratto} />}
+                {dati && <Eventi eventi={dati.eventi} />}
+              </div>
+              <Centro nave={nave} nonForniti={dati?.nonForniti} striscia={striscia} />
+              <div className="colonna">
+                <Sistemi nave={nave} nonForniti={dati?.nonForniti} />
+                <Armi armi={dati?.armi ?? null} nonForniti={dati?.nonForniti} />
+                <Personaggio p={dati?.personaggio ?? null} nonForniti={dati?.nonForniti} />
+              </div>
+            </main>
+          )}
         </div>
       </div>
     </ContestoLingua.Provider>

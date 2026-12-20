@@ -19,6 +19,8 @@ const TESTI = {
     ppRifiutata: "✗ rifiutata o mancante: incollala qui sotto", ppAccettata: "✓ accettata", ppImpostata: "impostata", ppDalGioco: "letta dal profilo del gioco",
     ppVuota: "non impostata (serve dalla 5.0)",
     schermata: "SCHERMATA", monitor: "Monitor della schermata", schermoIntero: "Schermo intero",
+    vista: "Tipo di schermata", vistaMinimale: "MINIMALE", vistaCompleta: "COMPLETA",
+    vistaInfo: "Minimale: finestra orizzontale piccola con server, ping e registro eventi (si sposta trascinando la parte alta). Completa: tutto il cruscotto sul monitor scelto.",
     schermoInteroInfo: "Nella schermata: F11 attiva o disattiva, Esc esce dallo schermo intero.",
     lingua: "LINGUA",
     aggiornamenti: "AGGIORNAMENTI", versioneInstallata: "Versione installata", stato: "Stato",
@@ -61,6 +63,8 @@ const TESTI = {
     ppRifiutata: "✗ refused or missing: paste it below", ppAccettata: "✓ accepted", ppImpostata: "set", ppDalGioco: "read from the game profile",
     ppVuota: "not set (needed from 5.0)",
     schermata: "DISPLAY", monitor: "Display monitor", schermoIntero: "Full screen",
+    vista: "Display type", vistaMinimale: "MINIMAL", vistaCompleta: "FULL",
+    vistaInfo: "Minimal: small horizontal window with server, ping and event log (drag its top bar to move it). Full: the whole cockpit on the chosen monitor.",
     schermoInteroInfo: "On the display: F11 toggles full screen, Esc exits full screen.",
     lingua: "LANGUAGE",
     aggiornamenti: "UPDATES", versioneInstallata: "Installed version", stato: "Status",
@@ -180,6 +184,9 @@ function mostra(d) {
   $("aperturaAutomatica").checked = !!imp.aperturaAutomatica;
   $("schermoIntero").checked = !!imp.schermoIntero;
   for (const r of document.querySelectorAll('input[name="canale"]')) r.checked = r.value === imp.canale;
+  for (const r of document.querySelectorAll('input[name="vista"]')) r.checked = r.value === (imp.vista ?? "MINIMALE");
+  // Lo schermo intero vale solo per la schermata completa
+  $("voceSchermoIntero").style.display = imp.vista === "COMPLETA" ? "" : "none";
   for (const r of document.querySelectorAll('input[name="lingua"]')) r.checked = r.value === (imp.lingua ?? "AUTO");
   // Non riscriviamo il campo mentre lo si sta modificando
   if (document.activeElement !== $("passphrase")) $("passphrase").value = imp.passphrase ?? "";
@@ -205,6 +212,9 @@ $("aperturaAutomatica").addEventListener("change", (e) => salva({ aperturaAutoma
 $("schermoIntero").addEventListener("change", (e) => salva({ schermoIntero: e.target.checked }));
 for (const r of document.querySelectorAll('input[name="canale"]')) {
   r.addEventListener("change", (e) => salva({ canale: e.target.value }));
+}
+for (const r of document.querySelectorAll('input[name="vista"]')) {
+  r.addEventListener("change", (e) => salva({ vista: e.target.value }));
 }
 for (const r of document.querySelectorAll('input[name="lingua"]')) {
   r.addEventListener("change", (e) => salva({ lingua: e.target.value }));

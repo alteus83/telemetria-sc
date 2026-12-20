@@ -8,6 +8,8 @@ export const PREDEFINITE = {
   avvioConPC: false, // parte all'accensione del PC (scelta dell'utente)
   aperturaAutomatica: true, // apre/chiude la schermata con il gioco
   schermoIntero: true,
+  vista: "MINIMALE", // "MINIMALE" (finestra orizzontale 1280×360: server + registro) o "COMPLETA" (cruscotto intero)
+  finestraMinimale: null, // posizione e misura della finestra minimale, ricordate tra un avvio e l'altro
   canale: "AUTO", // scelta dell'utente: "AUTO" (riconosce da solo), "LIVE" o "PTU"
   versione: "LIVE", // canale in uso adesso (LIVE, PTU, EPTU...): l'ultimo riconosciuto o quello scelto
   cartellaGioco: null, // es. C:\Giochi\StarCitizen (null = da cercare)

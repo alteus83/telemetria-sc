@@ -142,8 +142,13 @@
 
       <section>
         <h2 data-t="schermata">SCHERMATA</h2>
+        <div class="scelta" role="radiogroup" data-t-aria="vista" style="margin-bottom: 6px">
+          <label><input type="radio" name="vista" value="MINIMALE" /><span data-t="vistaMinimale">MINIMALE</span></label>
+          <label><input type="radio" name="vista" value="COMPLETA" /><span data-t="vistaCompleta">COMPLETA</span></label>
+        </div>
+        <small data-t="vistaInfo" style="display: block; margin-bottom: 8px">Minimale: finestra orizzontale piccola con server, ping e registro eventi (si sposta trascinando la parte alta). Completa: tutto il cruscotto sul monitor scelto.</small>
         <select id="monitor" data-t-aria="monitor"></select>
-        <label class="voce" style="margin-top: 6px">
+        <label class="voce" id="voceSchermoIntero" style="margin-top: 6px">
           <input type="checkbox" id="schermoIntero" />
           <div>
             <strong data-t="schermoIntero">Schermo intero</strong>

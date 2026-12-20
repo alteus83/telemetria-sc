@@ -256,12 +256,47 @@ function monitorScelto() {
   return tutti.find((d) => d.id !== principale.id) ?? principale;
 }
 
+const minimale = () => imp.vista !== "COMPLETA";
+// Misura di partenza della finestra minimale
+const MINIMALE = { larghezza: 1280, altezza: 360 };
+
+// Posizione della finestra minimale: quella ricordata (se sta ancora su un monitor collegato),
+// altrimenti in alto al centro del monitor scelto.
+function boundsMinimale() {
+  const salvati = imp.finestraMinimale;
+  if (salvati && screen.getAllDisplays().some((d) => {
+    const a = d.workArea;
+    return salvati.x + 60 > a.x && salvati.x < a.x + a.width - 60 && salvati.y >= a.y - 10 && salvati.y < a.y + a.height - 40;
+  })) {
+    return salvati;
+  }
+  const a = monitorScelto().workArea;
+  const width = Math.min(MINIMALE.larghezza, a.width);
+  const height = Math.min(MINIMALE.altezza, a.height);
+  return { x: Math.round(a.x + (a.width - width) / 2), y: a.y + 20, width, height };
+}
+
 function posizionaSchermata() {
   if (!finestraSchermata) return;
+  if (minimale()) {
+    finestraSchermata.setBounds(boundsMinimale());
+    return;
+  }
   const d = monitorScelto();
   if (finestraSchermata.isFullScreen()) finestraSchermata.setFullScreen(false);
   finestraSchermata.setBounds(d.bounds);
   if (imp.schermoIntero) finestraSchermata.setFullScreen(true);
+}
+
+// Ricorda dove l'utente ha messo la finestra minimale (salvata poco dopo l'ultimo spostamento)
+let timerPosizione = null;
+function ricordaPosizione() {
+  clearTimeout(timerPosizione);
+  timerPosizione = setTimeout(() => {
+    if (!finestraSchermata || !minimale() || finestraSchermata.isMinimized()) return;
+    imp = { ...imp, finestraMinimale: finestraSchermata.getBounds() };
+    archivio.salva(imp);
+  }, 800);
 }
 
 // ---------------------------------------------------------------------------
@@ -273,9 +308,11 @@ function apriSchermata() {
     finestraSchermata.focus();
     return;
   }
+  const piccola = minimale();
   const d = monitorScelto();
   finestraSchermata = new BrowserWindow({
-    ...d.bounds,
+    ...(piccola ? boundsMinimale() : d.bounds),
+    ...(piccola ? { frame: false, minWidth: 640, minHeight: 180, maximizable: false, fullscreenable: false } : {}),
     title: "Telemetria SC",
     icon: ICONA,
     backgroundColor: "#06111f",
@@ -288,15 +325,19 @@ function apriSchermata() {
       sandbox: true,
     },
   });
-  finestraSchermata.loadURL(`http://127.0.0.1:${ponte.porta}/`);
+  finestraSchermata.loadURL(`http://127.0.0.1:${ponte.porta}/${piccola ? "?vista=minimale" : ""}`);
   finestraSchermata.once("ready-to-show", () => {
     posizionaSchermata();
     // Non rubiamo il focus al gioco: la mostriamo senza attivarla.
     finestraSchermata.showInactive();
   });
+  if (piccola) {
+    finestraSchermata.on("moved", ricordaPosizione);
+    finestraSchermata.on("resize", ricordaPosizione);
+  }
   // F11 = schermo intero sì/no, Esc = esci dallo schermo intero (F2 = Impostazioni è gestito dalla pagina)
   finestraSchermata.webContents.on("before-input-event", (evento, input) => {
-    if (input.type !== "keyDown") return;
+    if (input.type !== "keyDown" || piccola) return;
     if (input.key === "F11") {
       finestraSchermata.setFullScreen(!finestraSchermata.isFullScreen());
       evento.preventDefault();
@@ -310,6 +351,14 @@ function apriSchermata() {
   finestraSchermata.on("closed", () => {
     finestraSchermata = null;
   });
+}
+
+// Cambio tra vista completa e minimale: se la schermata è aperta la riapriamo nella nuova forma.
+function riapriSchermata() {
+  if (!finestraSchermata) return;
+  const vecchia = finestraSchermata;
+  vecchia.once("closed", () => apriSchermata());
+  vecchia.close();
 }
 
 function chiudiSchermata() {
@@ -381,7 +430,7 @@ ipcMain.handle("imp:salva", (_e, modifiche) => {
   const prima = imp;
   const ammesse = Object.fromEntries(
     Object.entries(modifiche ?? {}).filter(([k]) =>
-      ["avvioConPC", "aperturaAutomatica", "schermoIntero", "canale", "cartellaGioco", "monitorId", "lingua", "passphrase"].includes(k)
+      ["avvioConPC", "aperturaAutomatica", "schermoIntero", "vista", "canale", "cartellaGioco", "monitorId", "lingua", "passphrase"].includes(k)
     )
   );
   // Passphrase della telemetria (5.0): solo testo, al massimo 128 caratteri, senza spazi ai lati
@@ -389,6 +438,9 @@ ipcMain.handle("imp:salva", (_e, modifiche) => {
   if ("cartellaGioco" in ammesse) ammesse.cartellaGioco = normalizzaCartella(ammesse.cartellaGioco);
   if ("canale" in ammesse && !["AUTO", "LIVE", "PTU"].includes(ammesse.canale)) delete ammesse.canale;
   if ("lingua" in ammesse && !["AUTO", "it", "en"].includes(ammesse.lingua)) delete ammesse.lingua;
+  if ("vista" in ammesse && !["MINIMALE", "COMPLETA"].includes(ammesse.vista)) delete ammesse.vista;
+  // Monitor scelto di nuovo: la finestra minimale riparte in alto al centro di quel monitor
+  if ("monitorId" in ammesse && ammesse.monitorId !== prima.monitorId) ammesse.finestraMinimale = null;
   imp = { ...imp, ...ammesse };
   // Canale scelto a mano: lo usiamo subito. Automatico: quello del gioco aperto, se c'è.
   if (imp.canale !== "AUTO") imp.versione = imp.canale;
@@ -411,7 +463,8 @@ ipcMain.handle("imp:salva", (_e, modifiche) => {
   ) {
     ponte.aggiornaConfig(configPonte());
   }
-  if (prima.monitorId !== imp.monitorId || prima.schermoIntero !== imp.schermoIntero) posizionaSchermata();
+  if (prima.vista !== imp.vista) riapriSchermata();
+  else if (prima.monitorId !== imp.monitorId || prima.schermoIntero !== imp.schermoIntero) posizionaSchermata();
   return datiPerImpostazioni();
 });
 
@@ -443,6 +496,17 @@ ipcMain.handle("agg:installa", () => {
 
 ipcMain.handle("impostazioni:apri", () => {
   apriImpostazioni();
+  return true;
+});
+
+// Pulsanti della finestra minimale (che non ha la cornice di Windows)
+ipcMain.handle("schermata:riduci", () => {
+  finestraSchermata?.minimize();
+  return true;
+});
+
+ipcMain.handle("schermata:chiudi", () => {
+  chiudiSchermata();
   return true;
 });
 
